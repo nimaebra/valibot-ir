@@ -1,0 +1,29 @@
+name: Publish
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: verify
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - name: Verify release tag
+        run: test "$GITHUB_REF_NAME" = "v$(npm pkg get version | tr -d '"')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: npm publish --access public --ignore-scripts --provenance

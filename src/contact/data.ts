@@ -1,0 +1,47 @@
+export const OPERATORS_CDN =
+  'https://cdn.jsdelivr.net/gh/Reza-kh80/zod-ir@5cc0fa6d51cac21157c230742aa30ff59caf20bc/src/assets/logos/operators' as const;
+export const MOBILE_OPERATORS = {
+  MCI: {
+    label: 'همراه اول',
+    logo: 'mci.svg',
+    prefixes: [
+      '0910',
+      '0911',
+      '0912',
+      '0913',
+      '0914',
+      '0915',
+      '0916',
+      '0917',
+      '0918',
+      '0919',
+      '0990',
+      '0991',
+      '0992',
+      '0993',
+      '0994',
+    ],
+  },
+  Irancell: {
+    label: 'ایرانسل',
+    logo: 'irancell.svg',
+    prefixes: [
+      '0930',
+      '0933',
+      '0935',
+      '0936',
+      '0937',
+      '0938',
+      '0939',
+      '0901',
+      '0902',
+      '0903',
+      '0904',
+      '0905',
+      '0941',
+    ],
+  },
+  Rightel: { label: 'رایتل', logo: 'rightel.svg', prefixes: ['0920', '0921', '0922', '0923'] },
+  Shatel: { label: 'شاتل موبایل', logo: 'shatel.svg', prefixes: ['0998'] },
+  Taliya: { label: 'تالیا', logo: 'taliya.svg', prefixes: ['0932'] },
+} as const;

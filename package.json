@@ -1,0 +1,79 @@
+{
+  "name": "valibot-ir",
+  "version": "0.1.0",
+  "description": "Iranian identifiers, banking, phone numbers, Jalali dates and metadata for Valibot",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nimaebra/valibot-ir.git"
+  },
+  "homepage": "https://github.com/nimaebra/valibot-ir#readme",
+  "bugs": {
+    "url": "https://github.com/nimaebra/valibot-ir/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "packageManager": "pnpm@11.29.1",
+  "keywords": [
+    "valibot",
+    "iran",
+    "persian",
+    "validation",
+    "sheba",
+    "jalali",
+    "typescript"
+  ],
+  "files": [
+    "dist",
+    "MIGRATION.md"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "prepack": "pnpm build",
+    "test:package": "node scripts/check-package.ts"
+  },
+  "peerDependencies": {
+    "valibot": "^1.2.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "jiti": "^2.7.0",
+    "prettier": "^3.10.3",
+    "tsdown": "^0.23.11",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "valibot": "^1.6.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@noble/hashes": "^1.8.2",
+    "@scure/base": "^1.2.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
