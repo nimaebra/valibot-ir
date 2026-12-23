@@ -1,6 +1,8 @@
 export * from './shared/normalize.ts';
 export { normalizeDigits, normalizeText, preprocessNumber } from './shared/actions.ts';
 export type { BaseOptions, Language } from './shared/messages.ts';
+export * from './text/rules.ts';
+export * from './text/actions.ts';
 export { isMelliCode as isNationalCode } from './identity/rules.ts';
 export * from './identity/rules.ts';
 export * from './identity/actions.ts';

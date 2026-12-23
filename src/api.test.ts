@@ -3,6 +3,7 @@ import * as v from 'valibot';
 import * as ir from './index.ts';
 
 const cases = [
+  [ir.persianText, ir.vPersianText, ir.isPersianText, 'محمد‌رضا'],
   [ir.nationalCode, ir.vNationalCode, ir.isNationalCode, '۱۲۳۴۵۶۷۸۹۱'],
   [ir.legalEntityId, ir.vLegalEntityId, ir.isShenaseMelli, '10100448712'],
   [ir.passport, ir.vPassport, ir.isPassport, 'A12345678'],

@@ -60,6 +60,9 @@ try {
   const consumer = `
 import * as ir from 'valibot-ir'
 import * as v from 'valibot'
+const label:string=v.parse(ir.vPersianText({allowDigits:true}),'پلاک ۱۲')
+if(label!=='پلاک ۱۲'||ir.isPersianText(label))throw Error('Incorrect Persian text validation')
+if(!v.is(v.pipe(v.string(),ir.persianText({allowPunctuation:true})),'سلام، خوبی؟'))throw Error('Invalid punctuation')
 const value:string=v.parse(ir.vNationalCode(),'۱۲۳۴۵۶۷۸۹۱')
 if(value!=='۱۲۳۴۵۶۷۸۹۱')throw Error('Unexpected output')
 const schema=v.pipe(v.string(),ir.normalizeDigits(),ir.mobile())
