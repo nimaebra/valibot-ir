@@ -1,26 +1,106 @@
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mobileSnippet } from './snippets.ts';
+import { strict as assert } from 'node:assert';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { build } from 'esbuild';
+import * as v from 'valibot';
+import * as ir from '../../src/index.ts';
+import { action, rules, sample, slug } from './catalog.ts';
 import { render } from './page.ts';
+import { snippet } from './reference.ts';
 
 const out = 'website/dist';
+const languages = ['en', 'fa'] as const;
+const schemas = Object.keys(ir).filter((name) => /^v[A-Z]/.test(name));
+assert.deepEqual(
+  rules.map((rule) => rule.schema).sort(),
+  schemas.sort(),
+  'Missing or duplicate reference pages',
+);
+assert.equal(new Set(rules.map(slug)).size, rules.length);
+const documented = new Set([
+  'normalizeDigits',
+  'normalizeText',
+  'preprocessNumber',
+  'toEnglishDigits',
+  'verifyAndNormalize',
+]);
+const examples = mkdtempSync('website/.examples-');
+try {
+  for (const rule of rules) {
+    documented.add(rule.schema);
+    if (rule.schema !== 'vBillPayment') documented.add(action(rule));
+    for (const name of rule.helpers) documented.add(name);
+    const factory = ir[rule.schema as keyof typeof ir] as (
+      options: ir.BaseOptions,
+    ) => v.GenericSchema;
+    for (const locale of languages) {
+      const schema = factory({ locale });
+      for (const valid of [true, false]) {
+        const result = v.safeParse(schema, sample(rule, valid));
+        assert.equal(result.success, valid, rule.schema + ' sample is stale');
+      }
+      if (rule.schema === 'vMobile') {
+        for (const format of ['any', 'local', 'short'])
+          for (const digits of [true, false]) {
+            writeFileSync(
+              examples + '/' + locale + '-' + format + '-' + digits + '.mts',
+              mobileSnippet(locale, format, digits),
+            );
+          }
+      } else
+        writeFileSync(examples + '/' + slug(rule) + '-' + locale + '.mts', snippet(rule, locale));
+    }
+  }
+  assert.deepEqual(
+    [...documented].sort(),
+    Object.keys(ir).sort(),
+    'Check reference coverage against public exports',
+  );
+  writeFileSync(
+    examples + '/tsconfig.json',
+    JSON.stringify({
+      extends: '../../tsconfig.json',
+      include: ['*.mts'],
+      compilerOptions: { paths: { 'valibot-ir': ['../../src/index.ts'] } },
+    }),
+  );
+  execFileSync(resolve('node_modules/.bin/tsc'), ['-p', examples], { stdio: 'inherit' });
+} finally {
+  rmSync(examples, { recursive: true, force: true });
+}
+
 mkdirSync(out, { recursive: true });
 for (const asset of ['fonts', 'mark.svg', 'sim.svg', 'style.css']) {
   cpSync('website/' + asset, out + '/' + asset, { recursive: true });
 }
 
-const bundle = await build({
-  entryPoints: ['scripts/site/demo.ts'],
-  bundle: true,
-  minify: true,
-  write: false,
-  target: 'es2022',
-});
-const script = bundle.outputFiles[0]!.text;
-for (const language of ['en', 'fa'] as const) {
-  for (const docs of [true, false]) {
-    const route = [language === 'fa' && 'fa', docs && 'docs/mobile'].filter(Boolean).join('/');
-    const dir = out + '/' + route;
+// Import only the active schema so a phone demo never downloads unrelated reference data.
+async function bundle(contents: string) {
+  const result = await build({
+    stdin: { contents, resolveDir: process.cwd() },
+    bundle: true,
+    minify: true,
+    write: false,
+    target: 'es2022',
+  });
+  return result.outputFiles[0]!.text;
+}
+const mobile = await bundle("import {mountMobile} from './scripts/site/demo.ts'; mountMobile();");
+for (const page of ['home', 'index', ...rules] as const) {
+  const route = page === 'home' ? '' : page === 'index' ? 'docs/' : 'docs/' + slug(page) + '/';
+  let script = mobile;
+  if (page === 'index') script = '';
+  if (typeof page === 'object' && page.schema !== 'vMobile') {
+    script = await bundle(`import { ${page.schema} } from './src/index.ts';
+   import { mount } from './scripts/site/interactive.ts';
+   mount(${page.schema}({locale:document.documentElement.lang}));`);
+  }
+  for (const language of languages) {
+    const dir = out + (language === 'fa' ? '/fa/' : '/') + route;
     mkdirSync(dir, { recursive: true });
-    writeFileSync(dir + '/index.html', render(language, docs, script));
+    writeFileSync(dir + 'index.html', render(language, page, script));
   }
 }
+console.log('Built bilingual documentation for ' + rules.length + ' schemas.');

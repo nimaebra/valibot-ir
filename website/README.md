@@ -2,7 +2,13 @@
 
 Run `pnpm install --frozen-lockfile` at the repository root, then `pnpm site:preview`. Open [the English homepage](http://127.0.0.1:4173/) or [the Persian homepage](http://127.0.0.1:4173/fa/). Run `pnpm site:build` after edits and refresh the browser.
 
-The build writes four static pages to `website/dist` and uses the existing development dependency on esbuild. The local demo bundles the public exports from this checkout. Keep this preview local until the site can use the latest stable npm package and verified installation instructions.
+The build writes the homepages, documentation indexes and individual reference pages to `website/dist` and uses the existing development dependency on esbuild. The local demo bundles the public exports from this checkout. Keep this preview local until the site can use the latest stable npm package and verified installation instructions.
+
+## Add a validator page
+
+Start at [the English index](http://127.0.0.1:4173/docs/) or [the Persian index](http://127.0.0.1:4173/fa/docs/). Add a bilingual entry in `scripts/site/catalog.ts` with synthetic valid and invalid samples. Describe new lookup functions in `helpers.ts` and schema options in `reference.ts`.
+
+Run `pnpm site:build`. The build compares the catalog to the runtime exports, checks valid and invalid fixtures in both languages and type-checks the copyable examples. A page only appears if its schema is available in this checkout.
 
 ## Check the mobile example
 
