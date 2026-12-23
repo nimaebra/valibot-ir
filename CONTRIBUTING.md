@@ -18,8 +18,20 @@ pnpm test:package
 4. Add colocated tests for valid, invalid and boundary inputs. Cover mixed digits, leading zeros and unknown prefixes when relevant. Use synthetic fixtures and never submit customer records. Exercise all three public interfaces in `src/api.test.ts`.
 5. Update the README and any migration notes. Include a regression test for behavior changes. For package changes, inspect the tarball and run both peer tests.
 
+## Git hooks
+
+Run `pnpm install --frozen-lockfile` after cloning to set up Husky. If hooks stop running, run `pnpm prepare` from the repository root.
+
+- Before a commit, lint-staged runs ESLint fixes on staged TypeScript and Prettier on supported staged files. It stages fixes and restores unstaged edits. Review the diff if a hook fails.
+- The commit message hook checks [Conventional Commits](https://www.conventionalcommits.org/). For example, use `fix(mobile): accept the international prefix`.
+- Before a push, Husky runs `pnpm typecheck` and `pnpm test`. Run either command directly to reproduce a failure.
+
 ## Pull requests
 
-Use a focused branch. Describe the affected rule, expected behavior, evidence for data changes and checks run. Flag breaking changes and new dependencies. Include the pnpm lockfile when dependencies change. Leave generated output out of Git.
+Name your branch `type/short-description`, for example `feat/persian-text` or `docs/bilingual-readme`. Use lowercase letters, digits and single hyphens in the description. Supported types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`.
+
+Use a Conventional Commit title such as `feat(text): validate Persian text`. CI checks the source branch and PR title, including title edits. It skips intermediate commit messages. Maintainers should squash merge and use the PR title as the commit subject.
+
+Describe the affected rule, expected behavior, evidence for data changes and checks run. Flag breaking changes and new dependencies. Include the pnpm lockfile when dependencies change. Leave generated output out of Git.
 
 See [RELEASING.md](RELEASING.md) for maintainer instructions.

@@ -43,6 +43,7 @@
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "scripts": {
+    "prepare": "husky",
     "build": "tsdown",
     "test": "vitest run",
     "lint": "eslint .",
@@ -57,11 +58,15 @@
     "valibot": "^1.2.0"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
+    "husky": "^9.1.7",
     "jiti": "^2.7.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "tsdown": "^0.23.11",
     "typescript": "~5.9.3",
