@@ -1,3 +1,4 @@
+import { explorer, playgroundPath } from './explorer.ts';
 import type { Rule } from './catalog.ts';
 import { slug } from './catalog.ts';
 import { overview, reference } from './reference.ts';
@@ -16,13 +17,25 @@ function icon(name: keyof typeof paths) {
   return `<svg class="${name}" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 }
 
-export function render(language: 'en' | 'fa', page: 'home' | 'index' | Rule, script: string) {
+export function render(
+  language: 'en' | 'fa',
+  page: 'home' | 'index' | Rule,
+  script: string,
+  playground = false,
+) {
   const fa = language === 'fa';
   const t = (en: string, persian: string) => (fa ? persian : en);
   const home = fa ? '/fa/' : '/';
-  const docs = page !== 'home';
+  const docs = !playground && page !== 'home';
   const guide = home + 'docs/';
-  const route = typeof page === 'object' ? 'docs/' + slug(page) + '/' : docs ? 'docs/' : '';
+  const route =
+    playground && typeof page === 'object'
+      ? playgroundPath(page)
+      : typeof page === 'object'
+        ? 'docs/' + slug(page) + '/'
+        : docs
+          ? 'docs/'
+          : '';
   const pageTitle =
     typeof page === 'object'
       ? t(...page.title)
@@ -96,14 +109,15 @@ npm pack</code></pre>${copy('install-code')}</div>
   return `<!doctype html>
 <html lang="${language}" dir="${fa ? 'rtl' : 'ltr'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${pageTitle} · Valibot IR</title>
+<title>${playground ? t('Playground', 'آزمایشگاه') + ' · ' : ''}${pageTitle} · Valibot IR</title>
 <link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"></head>
 <body><header><nav>${brand}
 <div class="links"><a href="${guide}" ${docs ? 'aria-current="page"' : ''}>${t('Documentation', 'مستندات')}</a>
+<a href="${home}playground/" ${playground ? 'aria-current="page"' : ''}>${t('Playground', 'آزمایشگاه')}</a>
 <a href="${home}#install">${t('Install', 'نصب')}</a></div>
 <a class="language" href="${alternate}" hreflang="${fa ? 'en' : 'fa'}">${icon('globe')}${fa ? 'English' : 'فارسی'}</a>
 <a class="git" href="${repo}">GitHub ${icon('external')}</a></nav></header>
-<main>${page === 'home' ? intro + demo + install : page === 'index' ? overview(t, guide) : reference(page, t, guide, copy('snippet'), mobilePage, language)}</main>
+<main>${page === 'home' ? intro + demo + install : page === 'index' ? overview(t, guide) : playground ? explorer(page, home, copy('snippet')) : reference(page, t, guide, copy('snippet'), mobilePage, language)}</main>
 <footer>${brand}<a href="${repo}/blob/main/LICENSE">${t('MIT license', 'مجوز MIT')}</a></footer>
 <script>${script}</script></body></html>`;
 }

@@ -1,3 +1,4 @@
+import { playgroundPath } from './explorer.ts';
 import { highlight } from './snippets.ts';
 import { describeHelper } from './helpers.ts';
 import { action, groups, rules, sample, slug, type Rule, type Translation } from './catalog.ts';
@@ -122,7 +123,8 @@ export function reference(
   return `<div class="docs-layout">
  <a class="skip-demo" href="#${rule.schema === 'vMobile' ? 'phone' : paired ? 'bill' : 'value'}">${t('Skip to live example', 'رفتن به نمونهٔ تعاملی')}</a>
  <aside><a class="index-link" href="${root}">${t('All validators', 'همهٔ اعتبارسنج‌ها')}</a>${menu}</aside>
- <article><a class="details" href="${root}">${t('Documentation', 'مستندات')}</a>
+ <article><div class="doc-links"><a class="details" href="${root}">${t('Documentation', 'مستندات')}</a>
+ <a class="details" href="${root.replace(/docs\/$/, '') + playgroundPath(rule)}">${t('Open in playground', 'باز کردن آزمایشگاه')}</a></div>
  ${rule.schema === 'vMobile' ? mobilePage : example}
  ${api(rule, t)}
  </article></div>`;
