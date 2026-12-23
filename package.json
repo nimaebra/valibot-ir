@@ -1,6 +1,6 @@
 {
   "name": "valibot-ir",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Iranian identifiers, banking, phone numbers, Jalali dates and metadata for Valibot",
   "license": "MIT",
   "repository": {
