@@ -123,6 +123,8 @@ Use `vFinancial()` for a field that accepts either a card number or a Sheba (Ira
 
 ### Persian text
 
+Requires `valibot-ir` 0.2.0 or later. The validator uses Unicode NFC for comparison only. For example, both forms of `آرش` pass whether the first letter is a single character or an alef followed by a combining madda.
+
 Use `vPersianText()` for names and labels. It requires at least one Persian letter and accepts ordinary spaces, half-spaces between letters and Arabic keyboard variants of kaf and yeh. It preserves the input. Add `normalizeText()` to your pipeline if you want to convert those variants and digits.
 
 ```ts

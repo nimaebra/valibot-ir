@@ -24,6 +24,8 @@ describe('Persian text', () => {
     'الف\tب',
     'سلام\n',
     'نام\u200f',
+    'سَلام',
+    'آرِش',
     'Hello دنیا',
     'سلام🙂',
     'سلام@',
@@ -54,6 +56,17 @@ describe('Persian text', () => {
       }
     }
   });
+
+  it.each(['آرش', 'رؤیا', 'مسئول', 'آب‌وهوا'])(
+    'accepts equivalent spellings of %s without rewriting them',
+    (name) => {
+      const input = name.normalize('NFD');
+      expect(input).not.toBe(name);
+      expect(isPersianText(input)).toBe(true);
+      expect(v.parse(vPersianText(), input)).toBe(input);
+      expect(v.parse(v.pipe(v.string(), persianText()), input)).toBe(input);
+    },
+  );
 
   it('only normalizes when requested', () => {
     const text = 'كيان ۱۲';

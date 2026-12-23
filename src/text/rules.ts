@@ -12,15 +12,17 @@ export function isPersianText(
   value: string,
   { allowDigits = false, allowPunctuation = false }: PersianTextValidationOptions = {},
 ): boolean {
+  // Compare canonical forms without altering the value returned by Valibot.
+  const text = value.normalize('NFC');
   let hasLetter = false;
-  for (let i = 0; i < value.length; i++) {
-    const char = value.charAt(i);
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charAt(i);
     if (letter.test(char)) {
       hasLetter = true;
       continue;
     }
     if (char === ' ') continue;
-    if (char === '\u200c' && letter.test(value.charAt(i - 1)) && letter.test(value.charAt(i + 1))) {
+    if (char === '\u200c' && letter.test(text.charAt(i - 1)) && letter.test(text.charAt(i + 1))) {
       continue;
     }
     if (allowDigits && digit.test(char)) continue;
