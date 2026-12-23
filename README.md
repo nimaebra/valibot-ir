@@ -1,67 +1,110 @@
 # valibot-ir
 
-Validate Iranian identifiers, look up bank and contact details, and parse Persian amounts with [Valibot](https://valibot.dev). All checks run locally. The package ships ES modules, CommonJS and TypeScript declarations.
+[![CI](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml)
+[![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Install
+**English** · [فارسی](README.fa.md)
+
+Validate Iranian national codes, phone numbers, bank details and Jalali dates with [Valibot](https://valibot.dev). Checks run locally. Keep the original input or explicitly convert Persian and Arabic digits to ASCII.
+
+## Try the local package
+
+Use Node.js 24 and pnpm 11.29.1 to build from a checkout. Run these commands from the repository root. They install the archive in a temporary project with Valibot 1.2 or later in the 1.x series.
 
 ```sh
-pnpm add valibot valibot-ir
+pnpm install --frozen-lockfile
+demo=$(mktemp -d)
+npm pack --pack-destination "$demo"
+cd "$demo"
+npm init -y
+npm install 'valibot@^1.2.0' ./valibot-ir-*.tgz
 ```
 
-Use Valibot 1.2 or later in the 1.x series. Import individual functions so bundlers can drop unused domains.
+## Validate a registration form
 
-## Validate a form
+Save this example as `form.mts` in the temporary project and run `node form.mts`. Use strings for identifiers so leading zeros survive.
 
 ```ts
 import * as v from 'valibot';
-import { mobile, vNationalCode, normalizeDigits, isNationalCode } from 'valibot-ir';
+import { mobile, normalizeDigits, vNationalCode } from 'valibot-ir';
 
-const form = v.object({
+const registration = v.object({
   id: vNationalCode(),
   phone: v.pipe(v.string(), normalizeDigits(), mobile({ strictZero: true })),
 });
 
-type Form = v.InferOutput<typeof form>;
-const result = v.safeParse(form, { id: '۱۲۳۴۵۶۷۸۹۱', phone: '۰۹۱۲۱۲۳۴۵۶۷' });
-if (result.success) {
-  // result.output.id is '۱۲۳۴۵۶۷۸۹۱'
-  // result.output.phone is '09121234567'
+type Registration = v.InferOutput<typeof registration>;
+
+function check(phone: string) {
+  const result = v.safeParse(registration, { id: '۱۲۳۴۵۶۷۸۹۱', phone });
+  if (result.success) {
+    const data: Registration = result.output;
+    console.log(data.id, data.phone);
+  } else {
+    console.log(result.issues[0].message);
+  }
 }
 
+check('۰۹۱۲۱۲۳۴۵۶۷'); // ۱۲۳۴۵۶۷۸۹۱ 09121234567
+check('123'); // شماره موبایل نامعتبر است
+```
+
+Only the phone number changes. The national code keeps its Persian digits. Use `toEnglishDigits(value)` outside a pipeline. For text, `normalizeText()` and its standalone counterpart `verifyAndNormalize(value)` also convert Arabic kaf and yeh to Persian forms.
+
+## Choose a validator
+
+Use a **schema** for a field, an **action** inside a pipeline, or a **predicate** for a quick yes/no check.
+
+```ts
+import * as v from 'valibot';
+import { vNationalCode, nationalCode, isNationalCode } from 'valibot-ir';
+
+v.safeParse(vNationalCode(), '1234567891').success; // true
+v.safeParse(v.pipe(v.string(), nationalCode()), '1234567891').success; // true
 isNationalCode('1234567891'); // true
 ```
 
-Use strings for identifiers to retain leading zeros. Validators accept Persian, Arabic and ASCII digits. A string check returns the original spelling, including accepted separators. To convert digits explicitly, use `normalizeDigits()` in a pipeline or `toEnglishDigits(value)` directly. `normalizeText()` and `verifyAndNormalize(value)` also convert Arabic kaf and yeh to Persian forms.
+### Identity, vehicles and dates
 
-## API
+| Schema           | Action          | Predicate                       | Lookup              |
+| ---------------- | --------------- | ------------------------------- | ------------------- |
+| `vNationalCode`  | `nationalCode`  | `isNationalCode`, `isMelliCode` | —                   |
+| `vLegalEntityId` | `legalEntityId` | `isShenaseMelli`                | —                   |
+| `vPassport`      | `passport`      | `isPassport`                    | —                   |
+| `vPlateNumber`   | `plateNumber`   | `isPlateNumber`                 | `getPlateInfo`      |
+| `vJalaliDate`    | `jalaliDate`    | `isJalaliDate`                  | `getJalaliDateInfo` |
 
-Ready-made schemas start with a lowercase `v`. Pipeline actions use the same name without the prefix. For example, `v.pipe(v.string(), nationalCode())` and `vNationalCode()` use the same check. Standalone predicates take a string and return a boolean.
+### Phone numbers and postal codes
 
-| Schema           | Action          | Standalone check                                     | Lookup                           |
-| ---------------- | --------------- | ---------------------------------------------------- | -------------------------------- |
-| `vNationalCode`  | `nationalCode`  | `isNationalCode`, `isMelliCode`                      |                                  |
-| `vLegalEntityId` | `legalEntityId` | `isShenaseMelli`                                     |                                  |
-| `vPassport`      | `passport`      | `isPassport`                                         |                                  |
-| `vMobile`        | `mobile`        | `isIranianMobile`                                    | `getMobileOperator`              |
-| `vLandline`      | `landline`      | `isLandline`                                         | `getLandlineInfo`                |
-| `vPostalCode`    | `postalCode`    | `isPostalCode`                                       | `getPostalCodeInfo`              |
-| `vCardNumber`    | `cardNumber`    | `isCardNumber`                                       | `getBankInfo`                    |
-| `vSheba`         | `sheba`         | `isSheba`                                            | `getFinancialInfo`               |
-| `vFinancial`     | `financial`     | `isFinancialValue`                                   | `getFinancialInfo`               |
-| `vBillId`        | `billId`        | `isBillIdValid`                                      | `getBillInfo`                    |
-| `vPaymentId`     | `paymentId`     | `isPaymentId`, `isPaymentIdValid(paymentId, billId)` | `getBillInfo(billId, paymentId)` |
-| `vPlateNumber`   | `plateNumber`   | `isPlateNumber`                                      | `getPlateInfo`                   |
-| `vJalaliDate`    | `jalaliDate`    | `isJalaliDate`                                       | `getJalaliDateInfo`              |
-| `vCryptoAddress` | `cryptoAddress` | `isCryptoAddress(address, ticker?)`                  | `getCryptoInfo`                  |
+| Schema        | Action       | Predicate         | Lookup              |
+| ------------- | ------------ | ----------------- | ------------------- |
+| `vMobile`     | `mobile`     | `isIranianMobile` | `getMobileOperator` |
+| `vLandline`   | `landline`   | `isLandline`      | `getLandlineInfo`   |
+| `vPostalCode` | `postalCode` | `isPostalCode`    | `getPostalCodeInfo` |
+
+### Banking, bills and wallets
+
+| Schema           | Action          | Predicate                           | Lookup             |
+| ---------------- | --------------- | ----------------------------------- | ------------------ |
+| `vCardNumber`    | `cardNumber`    | `isCardNumber`                      | `getBankInfo`      |
+| `vSheba`         | `sheba`         | `isSheba`                           | `getFinancialInfo` |
+| `vFinancial`     | `financial`     | `isFinancialValue`                  | `getFinancialInfo` |
+| `vBillId`        | `billId`        | `isBillIdValid`                     | `getBillInfo`      |
+| `vPaymentId`     | `paymentId`     | `isPaymentId`                       | `getBillInfo`      |
+| `vCryptoAddress` | `cryptoAddress` | `isCryptoAddress(address, ticker?)` | `getCryptoInfo`    |
+
+Use `vFinancial()` for a field that accepts either a card number or a Sheba (Iranian IBAN).
 
 ### Options and errors
 
-- Messages default to Persian. Pass `{ locale: 'en' }` for English or `{ message: 'Check the number' }` to override a rule. In a custom pipeline, the initial `v.string()` controls type errors.
-- `mobile({ strictZero: true })` requires the leading zero. Use `false` for the ten-digit form. The default `'optional'` also accepts the `+98` prefix.
-- `cryptoAddress({ ticker: 'BTC' })` restricts the network. The other options are `'ETH'` and `'TRX'`. Address checks cover Bitcoin mainnet, Ethereum and Tron formats. Use normalized ASCII for downstream address handling.
-- Jalali dates use a four-digit year with slash, dot or hyphen separators. Leap years follow the reference's 33-year cycle approximation.
+- **Messages** default to Persian. Pass `{ locale: 'en' }` for English or `{ message: 'Check the number' }` for a custom message. In a pipeline, set type errors on the initial `v.string()`.
+- **Mobile numbers** accept `09121234567`, `9121234567` and `+989121234567` by default. Set `strictZero: true` to require the leading zero or `strictZero: false` for exactly ten digits.
+- **Jalali dates** require a four-digit year. Use `/`, `.` or `-` as the separator. Leap years use an approximate 33-year cycle.
+- **Wallet addresses** support Bitcoin mainnet, Ethereum and Tron. Restrict the check with `cryptoAddress({ ticker: 'BTC' })`, `'ETH'` or `'TRX'`. Use normalized ASCII for subsequent address handling.
 
-### Metadata and paired checks
+## Look up a bank or verify a bill
+
+A payment ID alone only needs 6–13 digits. Use `vBillPayment()` to check the checksum against the bill ID. A mismatch produces an issue on `paymentId`. For a boolean, call `isPaymentIdValid(paymentId, billId)`. The lookup below takes the bill ID first.
 
 ```ts
 import * as v from 'valibot';
@@ -74,11 +117,9 @@ const bill = v.parse(vBillPayment(), { billId: '7069335002224', paymentId: '1395
 getBillInfo(bill.billId, bill.paymentId)?.amount; // 1395000
 ```
 
-A payment ID alone can only pass a 6–13 digit format check. Use the paired schema for checksum validation. A mismatch attaches an issue to `paymentId`.
+Prefix tables can be incomplete or outdated. A lookup can return `null`, an unknown classification or `isValid: false`. Validate the full input before using metadata. A prefix cannot establish ownership, account existence, active service or deliverability. The library never fetches logo URLs.
 
-Lookups can return `null`, an unknown classification or a result with `isValid: false`. Check the relevant predicate before relying on a partial match. Bank prefixes, mobile operators and locations reflect static tables and may be incomplete or outdated. Checks cannot establish ownership, current service, deliverability or account existence. Logo fields contain external URLs. The library never fetches them.
-
-### Currency
+## Parse Persian amounts
 
 ```ts
 import * as v from 'valibot';
@@ -90,12 +131,12 @@ v.parse(vCurrencyRich(), 'دو هزار و پانصد');
 numberToText(2500); // 'دو هزار و پانصد'
 ```
 
-`toman()`, `rial()` and `currencyRich()` transform strings or numbers. The schemas `vToman()`, `vRial()` and `vCurrencyRich()` accept either input type. Toman and Rial are aliases and do no unit conversion. Both default to a minimum of zero. Rich output accepts negative values by default. Bounds are inclusive and magnitude is limited to `Number.MAX_SAFE_INTEGER`. Decimal inputs use JavaScript number precision.
-
-`transformToCurrency` returns a number or `null`. `formatCurrency` formats with commas. Persian word parsing supports common scales including همت and تریلیون. Use `numberToText` on validated amounts within the safe range.
+- `vToman()` and `vRial()` both parse strings or numbers and default to a minimum of zero. They preserve the amount without converting units. Use `vCurrencyRich()` for a number, formatted string and Persian words. It accepts negative values by default.
+- Pipeline actions are `toman()`, `rial()` and `currencyRich()`. Bounds include both endpoints. Keep absolute values within `Number.MAX_SAFE_INTEGER`. Decimals use JavaScript number precision.
+- `transformToCurrency` returns a number or `null` and understands scales such as همت and تریلیون. Use `formatCurrency` for comma separators and `numberToText` for validated amounts in range.
 
 ## Project
 
-See the [Zod IR migration guide](MIGRATION.md) and [contributor guide](CONTRIBUTING.md).
+[Migrate from Zod IR](MIGRATION.md) · [Contribute](https://github.com/nimaebra/valibot-ir/blob/main/CONTRIBUTING.md) · [MIT license](LICENSE)
 
-MIT. Adapted from [Zod IR](https://github.com/Reza-kh80/zod-ir) by Reza Kheradmandi. The upstream project credits [Zegond](https://github.com/zegond) for bank and operator logos. Logos remain with their respective owners and are linked only.
+Adapted from [Zod IR](https://github.com/Reza-kh80/zod-ir) by Reza Kheradmandi. The upstream project credits [Zegond](https://github.com/zegond) for bank and operator logos. Logos belong to their respective owners.

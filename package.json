@@ -25,6 +25,7 @@
   ],
   "files": [
     "dist",
+    "README.fa.md",
     "MIGRATION.md"
   ],
   "exports": {
