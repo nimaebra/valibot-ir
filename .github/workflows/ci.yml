@@ -23,4 +23,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test:package ${{ matrix.valibot }}
-      - run: npm publish --dry-run --ignore-scripts
+      # Published versions still need to pass CI. Reserve publish checks for pnpm release:check.
+      - run: npm pack --dry-run --ignore-scripts
