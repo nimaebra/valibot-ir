@@ -50,6 +50,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build",
+    "release:check": "pnpm check && pnpm test:package 1.2.0 && pnpm test:package 1 && npm publish --dry-run --ignore-scripts",
     "prepack": "pnpm build",
     "test:package": "node scripts/check-package.ts"
   },

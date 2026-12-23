@@ -9,7 +9,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
   publish:
     needs: verify
-    if: ${{ !github.event.release.prerelease }}
+    # The first version is published manually before npm trusted publishing is set up.
+    if: ${{ !github.event.release.prerelease && github.event.release.tag_name != 'v0.1.0' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
