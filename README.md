@@ -1,5 +1,6 @@
 # valibot-ir
 
+[![npm version](https://img.shields.io/npm/v/valibot-ir.svg)](https://www.npmjs.com/package/valibot-ir)
 [![CI](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -7,7 +8,30 @@
 
 Validate Iranian national codes, phone numbers, bank details and Jalali dates with [Valibot](https://valibot.dev). Checks run locally. Keep the original input or explicitly convert Persian and Arabic digits to ASCII.
 
-## Try the local package
+## Installation
+
+Install `valibot-ir` alongside Valibot 1.x (1.2.0 or later). Run one of these commands in your project.
+
+**npm**
+
+```sh
+npm install valibot-ir "valibot@^1.2.0"
+```
+
+**pnpm**
+
+```sh
+pnpm add valibot-ir "valibot@^1.2.0"
+```
+
+**Yarn**
+
+```sh
+yarn add valibot-ir "valibot@^1.2.0"
+```
+
+<details>
+<summary>Build and try the package from source</summary>
 
 Use Node.js 24 and pnpm 11.29.1 to build from a checkout. Run these commands from the repository root. They install the archive in a temporary project with Valibot 1.2 or later in the 1.x series.
 
@@ -20,9 +44,11 @@ npm init -y
 npm install 'valibot@^1.2.0' ./valibot-ir-*.tgz
 ```
 
+</details>
+
 ## Validate a registration form
 
-Save this example as `form.mts` in the temporary project and run `node form.mts`. Use strings for identifiers so leading zeros survive.
+Save this example as `form.mts` in your project and run `node form.mts` with Node.js 24. Use strings for identifiers so leading zeros survive.
 
 ```ts
 import * as v from 'valibot';

@@ -1,5 +1,6 @@
 # valibot-ir
 
+[![نسخهٔ npm](https://img.shields.io/npm/v/valibot-ir.svg)](https://www.npmjs.com/package/valibot-ir)
 [![CI](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -9,9 +10,36 @@
 
 با [Valibot](https://valibot.dev) کد ملی، شماره تلفن، اطلاعات بانکی و تاریخ شمسی را در همان برنامه بررسی کنید. داده‌ها برای اعتبارسنجی به سرور دیگری فرستاده نمی‌شوند. می‌توانید ورودی را همان‌طور که هست نگه دارید یا رقم‌های فارسی و عربی را به انگلیسی تبدیل کنید.
 
-## نصب و آزمایش نسخهٔ محلی
+## نصب
 
-برای ساخت بسته به Node.js ۲۴ و pnpm ۱۱٫۲۹٫۱ نیاز دارید. دستورهای زیر را از پوشهٔ اصلی مخزن اجرا کنید تا بسته همراه با نسخهٔ سازگار Valibot در یک پروژهٔ موقت نصب شود. این کتابخانه با نسخه‌های ۱٫۲ به بعد از شاخهٔ ۱ سازگار است.
+برای نصب `valibot-ir` به همراه نسخهٔ سازگار Valibot، یکی از دستورهای زیر را در پوشهٔ پروژه اجرا کنید. این بسته با نسخه‌های ۱٫۲٫۰ به بعد از شاخهٔ ۱ سازگار است.
+
+<div dir="ltr">
+
+**npm**
+
+```sh
+npm install valibot-ir "valibot@^1.2.0"
+```
+
+**pnpm**
+
+```sh
+pnpm add valibot-ir "valibot@^1.2.0"
+```
+
+**Yarn**
+
+```sh
+yarn add valibot-ir "valibot@^1.2.0"
+```
+
+</div>
+
+<details>
+<summary>ساخت و آزمایش بسته از روی کد منبع</summary>
+
+برای ساخت بسته به Node.js ۲۴ و pnpm ۱۱٫۲۹٫۱ نیاز دارید. دستورهای زیر را از پوشهٔ اصلی مخزن اجرا کنید تا بسته همراه با نسخهٔ سازگار Valibot در یک پروژهٔ موقت نصب شود.
 
 <div dir="ltr">
 
@@ -26,9 +54,11 @@ npm install 'valibot@^1.2.0' ./valibot-ir-*.tgz
 
 </div>
 
+</details>
+
 ## اعتبارسنجی فرم ثبت‌نام
 
-در همان پوشهٔ موقت، کد زیر را در فایل `form.mts` ذخیره کنید و با دستور `node form.mts` اجرا کنید. شناسه‌ها و شماره‌ها را به‌صورت رشته وارد کنید تا صفرهای ابتدای آن‌ها حفظ شوند.
+کد زیر را در فایل `form.mts` در پوشهٔ پروژه ذخیره کنید و با Node.js ۲۴ دستور `node form.mts` را اجرا کنید. شناسه‌ها و شماره‌ها را به‌صورت رشته وارد کنید تا صفرهای ابتدای آن‌ها حفظ شوند.
 
 <div dir="ltr">
 
