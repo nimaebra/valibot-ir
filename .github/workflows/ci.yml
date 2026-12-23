@@ -22,5 +22,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm site:build
+        if: matrix.valibot == '1'
       - run: pnpm test:package ${{ matrix.valibot }}
       - run: npm publish --dry-run --ignore-scripts
