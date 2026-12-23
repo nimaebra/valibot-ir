@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
@@ -11,9 +11,40 @@ function run(command: string, args: string[]) {
   execFileSync(command, args, { cwd: dir, stdio: 'inherit' });
 }
 try {
-  execFileSync('pnpm', ['pack', '--pack-destination', dir], { stdio: 'inherit' });
-  const archive = readdirSync(dir).find((name) => name.endsWith('.tgz'));
-  assert(archive);
+  execFileSync('pnpm', ['build'], { stdio: 'inherit' });
+  // Match the publisher's npm packaging and inspect the same archive we install.
+  const packed = execFileSync(
+    'npm',
+    ['pack', '--ignore-scripts', '--json', '--pack-destination', dir],
+    {
+      encoding: 'utf8',
+    },
+  );
+  const [pkg] = JSON.parse(packed) as Array<{
+    name: string;
+    filename: string;
+    integrity: string;
+    files: { path: string }[];
+  }>;
+  assert(pkg);
+  assert.equal(pkg.name, 'valibot-ir');
+  console.log('Packed archive integrity:', pkg.integrity);
+  const expected = [
+    'LICENSE',
+    'MIGRATION.md',
+    'README.md',
+    'README.fa.md',
+    'package.json',
+    'dist/index.cjs',
+    'dist/index.mjs',
+    'dist/index.d.cts',
+    'dist/index.d.mts',
+  ];
+  assert.deepEqual(
+    pkg.files.map((file) => file.path).sort(),
+    expected.sort(),
+    'Unexpected npm contents',
+  );
   writeFileSync(
     join(dir, 'package.json'),
     JSON.stringify({ name: 'package-smoke-test', private: true }),
@@ -22,8 +53,8 @@ try {
     'install',
     '--no-audit',
     '--no-fund',
-    '--ignore-scripts',
-    './' + archive,
+    '--strict-allow-scripts',
+    './' + pkg.filename,
     'valibot@' + version,
   ]);
   const consumer = `

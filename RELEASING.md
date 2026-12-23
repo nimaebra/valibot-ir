@@ -1,27 +1,34 @@
 # Releasing valibot-ir
 
-## Before the first release
+## Verify the release candidate
 
-1. Confirm that package.json points to [nimaebra/valibot-ir](https://github.com/nimaebra/valibot-ir). Check the MIT notice and review the pinned data sources.
-2. Verify the npm name and account access. Check `npm whoami` and `npm view valibot-ir`. If an unrelated package owns the name, stop and choose another name or scope.
-3. Review the version, migration guide and release notes. Run the preflight checks below. Push the reviewed commit and confirm CI succeeds.
-4. If the package has no npm settings yet, publish the first version manually from the verified commit with `npm publish --access public` using an authorized account. This is a live release. Avoid publishing the same version again through GitHub.
-5. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for GitHub Actions in the package settings. Enter the repository owner, repository name and workflow filename `publish.yml`. The workflow uses a GitHub-hosted runner with OIDC. It needs no stored npm token.
-
-## Preflight
+Use Node.js 24 and the pnpm version pinned in `package.json`. Start from a clean checkout of the reviewed commit on `main`. Confirm that CI passed on that commit and that the version, release notes, [migration guide](MIGRATION.md), MIT notice and data credits are correct.
 
 ```sh
+git status --short
+npm pkg get name version repository.url
+npm config get registry
 pnpm install --frozen-lockfile
-pnpm check
-pnpm test:package 1.2.0
-pnpm test:package 1
-npm publish --dry-run --ignore-scripts
+pnpm release:check
 ```
 
-Inspect the package for the four build outputs, package.json, README, migration guide and license. Confirm a clean working tree and the intended registry.
+Expect `valibot-ir`, the intended version, [nimaebra/valibot-ir](https://github.com/nimaebra/valibot-ir) and the public registry at `https://registry.npmjs.org/`. Stop if any value differs or the working tree has changes.
+
+`pnpm release:check` runs lint, formatting, type checks, tests and a build. It requires both READMEs in the npm archive and installs it with `--strict-allow-scripts` against Valibot 1.2.0 and the latest 1.x. Each consumer checks ESM, CommonJS, TypeScript declarations and tree shaking. The final publish command is a dry run.
+
+Before releasing, check the file list for both READMEs, the migration guide, license, package manifest and four build outputs. Stop if either language is missing. Rerun the frozen install and checks after any change to the candidate.
+
+## First release only (v0.1.0)
+
+1. Run `npm whoami` to confirm the authorized npm account. If authentication fails, sign in with `npm login` and check again. Run `npm view valibot-ir version repository.url`. A 404 alone does not establish ownership. Stop if the name belongs to another project or the version already exists.
+2. After approval, an authorized maintainer runs `npm publish --access public --ignore-scripts` from the verified checkout. This publishes the build from the preflight. Do not run it during a rehearsal.
+3. Confirm `npm view valibot-ir@0.1.0 version dist.integrity` matches the version and full archive integrity printed by the preflight. Test installation in a separate empty project before adding the npm badge and install commands.
+4. Tag the same commit `v0.1.0` and publish the GitHub release notes. The workflow verifies this tag but skips the npm upload for this first version.
 
 ## Subsequent releases
 
-Choose a semantic version, update package.json and document changes. Merge the reviewed release commit after CI passes. Create a tag matching the version with a leading v. Publishing a stable GitHub Release for that tag triggers the live npm workflow. It reruns CI, checks the tag and publishes with provenance. Prereleases are skipped.
+Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for owner `nimaebra`, repository `valibot-ir` and workflow `publish.yml` shortly before the next release. A new configuration expires if it has no successful publish within two days. The GitHub-hosted runner uses OIDC without a stored npm token.
 
-Check the published version and npm provenance. If a job fails, check whether npm has already accepted the version before retrying. Use a new version for corrections.
+Update the version and release notes, then verify the merged candidate. Create a tag matching the version with a leading `v`. Publishing a stable GitHub Release triggers the live workflow. It reruns CI, checks the tag and publishes with provenance. Prereleases skip the npm upload.
+
+Verify the published version and npm provenance. If a job fails, check whether npm already accepted the version before retrying. Use a new version for corrections.
