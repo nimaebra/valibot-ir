@@ -8,7 +8,18 @@ pnpm check
 pnpm test:package
 ```
 
-`pnpm check` runs ESLint, Prettier, strict TypeScript checks, Vitest and the build. Use `pnpm format` to apply formatting or `pnpm exec vitest src/contact` for focused tests. Package tests use npm in a temporary directory and need registry access. Run `pnpm test:package 1.2.0` for the minimum supported peer.
+`pnpm check` runs the same lint, formatting, type, test and build checks as CI. For focused tests, run `pnpm exec vitest src/contact`. Package tests use npm in a temporary directory and need registry access. Run `pnpm test:package 1.2.0` for the minimum supported peer.
+
+## Linting and formatting
+
+Use the project's Prettier version as your editor's formatter and enable EditorConfig support for consistent indentation and line endings. ESLint uses TypeScript project information to check source files, tests, scripts and root TypeScript configuration files.
+
+| Check               | Apply fixes     | Purpose                                                                |
+| ------------------- | --------------- | ---------------------------------------------------------------------- |
+| `pnpm lint`         | `pnpm lint:fix` | Catch code issues such as unhandled promises. Warnings fail the check. |
+| `pnpm format:check` | `pnpm format`   | Apply the same formatting locally and in CI.                           |
+
+Run `pnpm lint:fix` before `pnpm format`, then review the diff. Some lint issues require manual edits.
 
 ## Adding a rule
 
