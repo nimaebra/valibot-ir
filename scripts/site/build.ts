@@ -4,7 +4,7 @@ import { mobileSnippet } from './snippets.ts';
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import * as v from 'valibot';
 import * as ir from '../../src/index.ts';
@@ -12,6 +12,8 @@ import { action, rules, sample, slug } from './catalog.ts';
 import { render } from './page.ts';
 import { snippet } from './reference.ts';
 
+const version = process.argv[2];
+if (version) assert.match(version, /^\d+\.\d+\.\d+$/);
 const out = 'website/dist';
 const languages = ['en', 'fa'] as const;
 const schemas = Object.keys(ir).filter((name) => /^v[A-Z]/.test(name));
@@ -101,10 +103,14 @@ try {
     JSON.stringify({
       extends: '../../tsconfig.json',
       include: ['*.mts'],
-      compilerOptions: { paths: { 'valibot-ir': ['../../src/index.ts'] } },
+      compilerOptions: version ? {} : { paths: { 'valibot-ir': ['../../src/index.ts'] } },
     }),
   );
-  execFileSync(resolve('node_modules/.bin/tsc'), ['-p', examples], { stdio: 'inherit' });
+  execFileSync(
+    process.execPath,
+    [fileURLToPath(import.meta.resolve('typescript/bin/tsc')), '-p', examples],
+    { stdio: 'inherit' },
+  );
 } finally {
   rmSync(examples, { recursive: true, force: true });
 }
@@ -131,7 +137,7 @@ const builder = await bundle(
 for (const language of languages) {
   const dir = out + (language === 'fa' ? '/fa/' : '/') + 'playground/form/';
   mkdirSync(dir, { recursive: true });
-  writeFileSync(dir + 'index.html', render(language, 'builder', builder));
+  writeFileSync(dir + 'index.html', render(language, 'builder', builder, version));
 }
 const mobile = await bundle("import {mountMobile} from './scripts/site/demo.ts'; mountMobile();");
 for (const page of ['home', 'index', ...rules] as const) {
@@ -150,13 +156,13 @@ for (const page of ['home', 'index', ...rules] as const) {
     for (const language of languages) {
       const dir = out + (language === 'fa' ? '/fa/' : '/') + playgroundPath(page);
       mkdirSync(dir, { recursive: true });
-      writeFileSync(dir + 'index.html', render(language, page, client, true));
+      writeFileSync(dir + 'index.html', render(language, page, client, version, true));
     }
   }
   for (const language of languages) {
     const dir = out + (language === 'fa' ? '/fa/' : '/') + route;
     mkdirSync(dir, { recursive: true });
-    writeFileSync(dir + 'index.html', render(language, page, script));
+    writeFileSync(dir + 'index.html', render(language, page, script, version));
   }
 }
 console.log('Built bilingual documentation for ' + rules.length + ' schemas.');

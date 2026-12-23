@@ -24,5 +24,7 @@ jobs:
       - run: pnpm check
       - run: pnpm site:build
         if: matrix.valibot == '1'
+      - run: node scripts/site/pages.ts --test
+        if: matrix.valibot == '1'
       - run: pnpm test:package ${{ matrix.valibot }}
       - run: npm publish --dry-run --ignore-scripts

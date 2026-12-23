@@ -21,11 +21,13 @@ export function render(
   language: 'en' | 'fa',
   page: 'builder' | 'home' | 'index' | Rule,
   script: string,
+  version: string | undefined,
   playground = page === 'builder',
 ) {
   const fa = language === 'fa';
   const t = (en: string, persian: string) => (fa ? persian : en);
-  const home = fa ? '/fa/' : '/';
+  const base = version ? '/valibot-ir/' : '/';
+  const home = base + (fa ? 'fa/' : '');
   const docs = !playground && page !== 'home';
   const guide = home + 'docs/';
   const route =
@@ -46,8 +48,14 @@ export function render(
         : docs
           ? t('Documentation', 'مستندات')
           : t('Iranian validation', 'اعتبارسنجی داده‌های ایرانی');
-  const alternate = (fa ? '/' : '/fa/') + route;
-  const brand = `<a class="brand" dir="ltr" href="${home}"><img width="34" height="34" src="/mark.svg" alt="">Valibot IR</a>`;
+  const alternate = base + (fa ? '' : 'fa/') + route;
+  const origin = 'https://nimaebra.github.io';
+  const metadata = version
+    ? `<link rel="canonical" href="${origin + home + route}">
+<link rel="alternate" hreflang="en" href="${origin + base + route}">
+<link rel="alternate" hreflang="fa" href="${origin + base + 'fa/' + route}">`
+    : '<meta name="robots" content="noindex">';
+  const brand = `<a class="brand" dir="ltr" href="${home}"><img width="34" height="34" src="${base}mark.svg" alt="">Valibot IR</a>`;
   const copy = (id: string) =>
     `<button data-copy="${id}" aria-label="${t('Copy code', 'کپی کد')}">${icon('copy')}<span role="status"></span></button>`;
   const mobileTitle = t('Mobile number', 'شماره موبایل');
@@ -85,9 +93,15 @@ export function render(
     <div class="actions"><a class="primary" href="${guide}">${icon('book')}${t('Read the docs', 'راهنما')}</a>
     <a class="secondary" href="#phone">${icon('play')}${t('Try it live', 'آزمایش آنلاین')}</a></div>
    </div>
-   <img src="/sim.svg" width="560" height="440" alt="">
+   <img src="${base}sim.svg" width="560" height="440" alt="">
  </section>`;
-  const install = `<section class="install" id="install">
+  const install = version
+    ? `<section class="install" id="install">
+ <h2>${t('Installation', 'نصب')}</h2>
+ <p>${t('Install Valibot IR with Valibot 1.2.0 or later in the 1.x series.', 'برای نصب، از نسخهٔ ۱٫۲٫۰ یا جدیدتر از شاخهٔ ۱ کتابخانهٔ Valibot استفاده کنید.')}</p>
+ <div class="command"><pre dir="ltr" tabindex="0"><code id="install-code">npm install valibot-ir "valibot@^1.2.0"</code></pre>${copy('install-code')}</div>
+ </section>`
+    : `<section class="install" id="install">
  <h2>${t('Install from source', 'نصب از کد منبع')}</h2>
  <p>${t('Build the local preview with Node.js 24 and pnpm 11.29.1. Install the archive in your project with Valibot 1.x (1.2.0 or later).', 'برای آزمایش نسخهٔ محلی، بسته را با Node.js ۲۴ و pnpm ۱۱٫۲۹٫۱ بسازید. سپس آن را همراه با نسخهٔ سازگار Valibot در پروژه نصب کنید.')}</p>
  <div class="command"><pre dir="ltr" tabindex="0"><code id="install-code">git clone ${repo}.git
@@ -132,7 +146,8 @@ npm pack</code></pre>${copy('install-code')}</div>
 <html lang="${language}" dir="${fa ? 'rtl' : 'ltr'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${playground ? t('Playground', 'آزمایشگاه') + ' · ' : ''}${pageTitle} · Valibot IR</title>
-<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"></head>
+${metadata}
+<link rel="icon" href="${base}mark.svg"><link rel="stylesheet" href="${base}style.css"></head>
 <body><header><nav>${brand}
 <div class="links"><a href="${guide}" ${docs ? 'aria-current="page"' : ''}>${t('Documentation', 'مستندات')}</a>
 <a href="${home}playground/" ${playground ? 'aria-current="page"' : ''}>${t('Playground', 'آزمایشگاه')}</a>
@@ -140,6 +155,6 @@ npm pack</code></pre>${copy('install-code')}</div>
 <a class="language" href="${alternate}" hreflang="${fa ? 'en' : 'fa'}">${icon('globe')}${fa ? 'English' : 'فارسی'}</a>
 <a class="git" href="${repo}">GitHub ${icon('external')}</a></nav></header>
 <main>${tabs}${page === 'builder' ? builder : page === 'home' ? intro + demo + install : page === 'index' ? overview(t, guide) : playground ? explorer(page, home, copy('snippet')) : reference(page, t, guide, copy('snippet'), mobilePage, language)}</main>
-<footer>${brand}<a href="${repo}/blob/main/LICENSE">${t('MIT license', 'مجوز MIT')}</a></footer>
+<footer>${brand}${version ? `<a dir="ltr" href="https://www.npmjs.com/package/valibot-ir/v/${version}">v${version}</a>` : ''}<a href="${repo}/blob/main/LICENSE">${t('MIT license', 'مجوز MIT')}</a></footer>
 <script>${script}</script></body></html>`;
 }
