@@ -21,19 +21,35 @@ export function configure(name: string, factory: Factory, options: Options, norm
     .map(([key, value]) => '  ' + key + ': ' + JSON.stringify(value) + ',')
     .join('\n');
   const call = name + '({\n' + args + '\n})';
-  const source = [
+  const expression = normalize
+    ? 'v.pipe(\n  v.string(),\n  normalizeDigits(),\n  ' + call.replaceAll('\n', '\n  ') + ',\n)'
+    : call;
+  const imports = normalize ? [name, 'normalizeDigits'] : [name];
+  return { schema, expression, imports, source: moduleSource(imports, expression) };
+}
+
+function moduleSource(imports: string[], expression: string) {
+  return [
     "import * as v from 'valibot';",
-    'import { ' + name + (normalize ? ', normalizeDigits' : '') + " } from 'valibot-ir';",
+    'import { ' + [...new Set(imports)].join(', ') + " } from 'valibot-ir';",
     '',
-    'export const schema = ' +
-      (normalize
-        ? 'v.pipe(\n  v.string(),\n  normalizeDigits(),\n  ' +
-          call.replaceAll('\n', '\n  ') +
-          ',\n)'
-        : call) +
-      ';',
+    'export const schema = ' + expression + ';',
     '',
     'export type Output = v.InferOutput<typeof schema>;',
   ].join('\n');
+}
+
+export function objectSchema(fields: { key: string; config: ReturnType<typeof configure> }[]) {
+  const schema = v.object(
+    Object.fromEntries(fields.map(({ key, config }) => [key, config.schema])),
+  );
+  const lines = fields.map(
+    ({ key, config }) =>
+      '  ' + JSON.stringify(key) + ': ' + config.expression.replaceAll('\n', '\n  ') + ',',
+  );
+  const source = moduleSource(
+    fields.flatMap(({ config }) => config.imports),
+    ['v.object({', ...lines, '})'].join('\n'),
+  );
   return { schema, source };
 }

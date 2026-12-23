@@ -6,16 +6,7 @@ export const playgroundPath = (rule: Rule) =>
 export function explorer(rule: Rule, home: string, copy: string) {
   const t = (...pair: Translation) => pair[home === '/' ? 0 : 1];
   const pair = rule.schema === 'vBillPayment';
-  const amount = rule.group === 'amounts';
-  const select = Object.entries(groups)
-    .map(([id, label]) => {
-      const items = rules.filter((r) => r.group === id);
-      if (!items.length) return '';
-      return `<optgroup label="${t(...label)}">${items.map((r) => `<option value="${home + playgroundPath(r)}" ${r === rule ? 'selected' : ''}>${t(...r.title)}</option>`).join('')}</optgroup>`;
-    })
-    .join('');
-  const checkbox = (id: string, label: string) =>
-    `<label class="toggle"><input id="${id}" type="checkbox">${label}</label>`;
+  const select = validatorOptions(rule, home, (r) => home + playgroundPath(r));
   return `<article class="explorer">
  <h1>${t('Validator explorer', 'آزمایش اعتبارسنج‌ها')}</h1>
  <p>${t('Choose a validator, try a sample and copy the configured schema.', 'یک اعتبارسنج انتخاب کنید، ورودی را تغییر دهید و اسکیمای دلخواهتان را کپی کنید.')}</p>
@@ -32,12 +23,7 @@ export function explorer(rule: Rule, home: string, copy: string) {
  </div>
  <form id="settings" autocomplete="off">
  <div class="picker"><h2>${t('Options', 'تنظیمات')}</h2><button type="reset">${t('Reset', 'بازنشانی')}</button></div>
- ${rule.schema === 'vMobile' ? `<label>${t('Accepted format', 'قالب مجاز')}<select id="prefix"><option value="">${t('All formats', 'همهٔ قالب‌ها')}</option><option value="true">${t('Leading zero required', 'با صفر اول')}</option><option value="false">${t('Ten digits only', 'ده رقم بدون صفر')}</option></select></label>` : ''}
- ${rule.schema === 'vCryptoAddress' ? `<label>${t('Network', 'شبکه')}<select id="ticker"><option value="">${t('All networks', 'همهٔ شبکه‌ها')}</option><option>BTC</option><option>ETH</option><option>TRX</option></select></label>` : ''}
- ${amount ? `<div class="bounds"><label>${t('Minimum', 'حداقل')}<input type="number" step="any" id="min" dir="ltr" placeholder="${rule.schema === 'vCurrencyRich' ? '−MAX_SAFE_INTEGER' : '0'}"></label><label>${t('Maximum', 'حداکثر')}<input type="number" step="any" id="max" dir="ltr" placeholder="MAX_SAFE_INTEGER"></label></div>` : ''}
- ${rule.schema === 'vPersianText' ? checkbox('allowDigits', t('Allow digits', 'پذیرش رقم‌ها')) + checkbox('allowPunctuation', t('Allow punctuation', 'پذیرش نشانه‌های نگارشی')) : ''}
- ${!amount && !pair ? checkbox('normalize', t('Convert digits to English', 'تبدیل رقم‌ها به انگلیسی')) : ''}
- <label>${t('Error language', 'زبان پیام خطا')}<select id="locale"><option value="en" ${home === '/' ? 'selected' : ''}>English</option><option value="fa" ${home !== '/' ? 'selected' : ''}>فارسی</option></select></label>
+ ${optionFields(rule, home)}
  </form></div>
  <div class="inspector">
  <section class="response"><div id="result" role="status"></div>
@@ -47,4 +33,29 @@ export function explorer(rule: Rule, home: string, copy: string) {
  </div></div>
  <p class="privacy">${t('Samples use the default settings. Your input stays in the browser and is excluded from copied code.', 'نمونه‌ها بر اساس تنظیمات پیش‌فرض‌اند. ورودی شما فقط در مرورگر می‌ماند و در کد کپی‌شده نمی‌آید.')}</p>
  </article>`;
+}
+
+export function validatorOptions(rule: Rule, home: string, value: (r: Rule) => string) {
+  const t = (...pair: Translation) => pair[home === '/' ? 0 : 1];
+  return Object.entries(groups)
+    .map(([id, label]) => {
+      const items = rules.filter((r) => r.group === id);
+      if (!items.length) return '';
+      return `<optgroup label="${t(...label)}">${items.map((r) => `<option value="${value(r)}" ${r === rule ? 'selected' : ''}>${t(...r.title)}</option>`).join('')}</optgroup>`;
+    })
+    .join('');
+}
+export function optionFields(rule: Rule, home: string, prefix = '') {
+  const t = (...pair: Translation) => pair[home === '/' ? 0 : 1];
+  const pair = rule.schema === 'vBillPayment';
+  const amount = rule.group === 'amounts';
+  const checkbox = (id: string, label: string) =>
+    `<label class="toggle"><input id="${prefix}${id}" type="checkbox">${label}</label>`;
+  return ` ${rule.schema === 'vMobile' ? `<label>${t('Accepted format', 'قالب مجاز')}<select id="${prefix}prefix"><option value="">${t('All formats', 'همهٔ قالب‌ها')}</option><option value="true">${t('Leading zero required', 'با صفر اول')}</option><option value="false">${t('Ten digits only', 'ده رقم بدون صفر')}</option></select></label>` : ''}
+ ${rule.schema === 'vCryptoAddress' ? `<label>${t('Network', 'شبکه')}<select id="${prefix}ticker"><option value="">${t('All networks', 'همهٔ شبکه‌ها')}</option><option>BTC</option><option>ETH</option><option>TRX</option></select></label>` : ''}
+ ${amount ? `<div class="bounds"><label>${t('Minimum', 'حداقل')}<input type="number" step="any" id="${prefix}min" dir="ltr" placeholder="${rule.schema === 'vCurrencyRich' ? '−MAX_SAFE_INTEGER' : '0'}"></label><label>${t('Maximum', 'حداکثر')}<input type="number" step="any" id="${prefix}max" dir="ltr" placeholder="MAX_SAFE_INTEGER"></label></div>` : ''}
+ ${rule.schema === 'vPersianText' ? checkbox('allowDigits', t('Allow digits', 'پذیرش رقم‌ها')) + checkbox('allowPunctuation', t('Allow punctuation', 'پذیرش نشانه‌های نگارشی')) : ''}
+ ${!amount && !pair ? checkbox('normalize', t('Convert digits to English', 'تبدیل رقم‌ها به انگلیسی')) : ''}
+ <label>${t('Error language', 'زبان پیام خطا')}<select id="${prefix}locale"><option value="en" ${home === '/' ? 'selected' : ''}>English</option><option value="fa" ${home !== '/' ? 'selected' : ''}>فارسی</option></select></label>
+`;
 }

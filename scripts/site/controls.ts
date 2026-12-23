@@ -10,28 +10,8 @@ export function start(name: string, factory: Factory) {
   const copy = document.querySelector<HTMLButtonElement>('[data-copy]')!;
   const update = mount(factory({}));
   const fa = document.documentElement.lang === 'fa';
-  const input = (key: string) => form.querySelector<HTMLInputElement>('#' + key);
-  const selection = (key: string) => form.querySelector<HTMLSelectElement>('#' + key)?.value;
-
   function refresh() {
-    const options: Options = { locale: selection('locale') === 'fa' ? 'fa' : 'en' };
-    const prefix = selection('prefix');
-    if (prefix) options.strictZero = prefix === 'true';
-    const ticker = selection('ticker');
-    if (ticker === 'BTC' || ticker === 'ETH' || ticker === 'TRX') options.ticker = ticker;
-    if (input('allowDigits')?.checked) options.allowDigits = true;
-    if (input('allowPunctuation')?.checked) options.allowPunctuation = true;
-    for (const key of ['min', 'max'] as const) {
-      const limit = input(key);
-      if (limit?.value) options[key] = limit.valueAsNumber;
-    }
-    const minimum = options.min ?? (name === 'vCurrencyRich' ? Number.MIN_SAFE_INTEGER : 0);
-    const maximum = options.max ?? Number.MAX_SAFE_INTEGER;
-    const invalid =
-      !form.checkValidity() ||
-      minimum > maximum ||
-      Math.abs(minimum) > Number.MAX_SAFE_INTEGER ||
-      Math.abs(maximum) > Number.MAX_SAFE_INTEGER;
+    const { options, normalize, invalid } = readSettings(form, name);
     copy.disabled = invalid;
     if (invalid) {
       code.textContent = '';
@@ -42,12 +22,7 @@ export function start(name: string, factory: Factory) {
       );
       return;
     }
-    const { schema, source } = configure(
-      name,
-      factory,
-      options,
-      input('normalize')?.checked ?? false,
-    );
+    const { schema, source } = configure(name, factory, options, normalize);
     code.innerHTML = highlight(source);
     update(schema);
   }
@@ -55,4 +30,30 @@ export function start(name: string, factory: Factory) {
   form.addEventListener('input', refresh);
   form.addEventListener('reset', () => setTimeout(refresh, 0));
   refresh();
+}
+
+export function readSettings(form: HTMLElement, name: string, prefixId = '') {
+  const input = (key: string) => form.querySelector<HTMLInputElement>('#' + prefixId + key);
+  const selection = (key: string) =>
+    form.querySelector<HTMLSelectElement>('#' + prefixId + key)?.value;
+
+  const options: Options = { locale: selection('locale') === 'fa' ? 'fa' : 'en' };
+  const prefix = selection('prefix');
+  if (prefix) options.strictZero = prefix === 'true';
+  const ticker = selection('ticker');
+  if (ticker === 'BTC' || ticker === 'ETH' || ticker === 'TRX') options.ticker = ticker;
+  if (input('allowDigits')?.checked) options.allowDigits = true;
+  if (input('allowPunctuation')?.checked) options.allowPunctuation = true;
+  for (const key of ['min', 'max'] as const) {
+    const limit = input(key);
+    if (limit?.value) options[key] = limit.valueAsNumber;
+  }
+  const minimum = options.min ?? (name === 'vCurrencyRich' ? Number.MIN_SAFE_INTEGER : 0);
+  const maximum = options.max ?? Number.MAX_SAFE_INTEGER;
+  const invalid =
+    !!form.querySelector('input:invalid') ||
+    minimum > maximum ||
+    Math.abs(minimum) > Number.MAX_SAFE_INTEGER ||
+    Math.abs(maximum) > Number.MAX_SAFE_INTEGER;
+  return { options, normalize: input('normalize')?.checked ?? false, invalid };
 }
