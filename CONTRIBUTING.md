@@ -4,6 +4,7 @@ Use Node.js 24 and the pnpm version pinned in package.json. Run commands from th
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm hooks:install
 pnpm check
 pnpm test:package
 ```
@@ -20,7 +21,7 @@ pnpm test:package
 
 ## Git hooks
 
-Run `pnpm install --frozen-lockfile` after cloning to set up Husky. If hooks stop running, run `pnpm prepare` from the repository root.
+Run `pnpm hooks:install` once after installing dependencies in a new clone. Run it again from the repository root if hooks stop working. This keeps Git hook setup out of the npm installation process.
 
 - Before a commit, lint-staged runs ESLint fixes on staged TypeScript and Prettier on supported staged files. It stages fixes and restores unstaged edits. Review the diff if a hook fails.
 - The commit message hook checks [Conventional Commits](https://www.conventionalcommits.org/). For example, use `fix(mobile): accept the international prefix`.

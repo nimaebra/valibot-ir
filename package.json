@@ -43,7 +43,7 @@
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
   "scripts": {
-    "prepare": "husky",
+    "hooks:install": "husky",
     "build": "tsdown",
     "test": "vitest run",
     "lint": "eslint .",
