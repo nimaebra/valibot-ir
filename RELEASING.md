@@ -14,7 +14,7 @@ pnpm release:check
 
 Expect `valibot-ir`, the intended version, [nimaebra/valibot-ir](https://github.com/nimaebra/valibot-ir) and the public registry at `https://registry.npmjs.org/`. Stop if any value differs or the working tree has changes.
 
-`pnpm release:check` runs lint, formatting, type checks, tests and a build. It packs the library with npm and tests the archive against Valibot 1.2.0 and the latest 1.x. Each consumer checks ESM, CommonJS, TypeScript declarations and tree shaking. The final publish command is a dry run.
+`pnpm release:check` runs lint, formatting, type checks, tests and a build. It requires both READMEs in the npm archive and installs it with `--strict-allow-scripts` against Valibot 1.2.0 and the latest 1.x. Each consumer checks ESM, CommonJS, TypeScript declarations and tree shaking. The final publish command is a dry run.
 
 Before releasing, check the file list for both READMEs, the migration guide, license, package manifest and four build outputs. Stop if either language is missing. Rerun the frozen install and checks after any change to the candidate.
 

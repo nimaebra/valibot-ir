@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
@@ -33,13 +33,13 @@ try {
     'LICENSE',
     'MIGRATION.md',
     'README.md',
+    'README.fa.md',
     'package.json',
     'dist/index.cjs',
     'dist/index.mjs',
     'dist/index.d.cts',
     'dist/index.d.mts',
   ];
-  if (existsSync('README.fa.md')) expected.push('README.fa.md');
   assert.deepEqual(
     pkg.files.map((file) => file.path).sort(),
     expected.sort(),
@@ -53,7 +53,7 @@ try {
     'install',
     '--no-audit',
     '--no-fund',
-    '--ignore-scripts',
+    '--strict-allow-scripts',
     './' + pkg.filename,
     'valibot@' + version,
   ]);

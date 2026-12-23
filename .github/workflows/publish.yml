@@ -7,8 +7,20 @@ permissions:
 jobs:
   verify:
     uses: ./.github/workflows/ci.yml
+  verify-tag:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Verify release tag
+        run: test "$GITHUB_REF_NAME" = "v$(npm pkg get version | tr -d '"')"
   publish:
-    needs: verify
+    needs: [verify, verify-tag]
     # The first version is published manually before npm trusted publishing is set up.
     if: ${{ !github.event.release.prerelease && github.event.release.tag_name != 'v0.1.0' }}
     runs-on: ubuntu-latest
@@ -23,8 +35,6 @@ jobs:
         with:
           node-version: 24
       - uses: pnpm/action-setup@v4
-      - name: Verify release tag
-        run: test "$GITHUB_REF_NAME" = "v$(npm pkg get version | tr -d '"')"
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: npm publish --access public --ignore-scripts --provenance
