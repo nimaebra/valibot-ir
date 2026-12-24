@@ -1,0 +1,273 @@
+---
+import { ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
+import Layout from '@/layouts/Layout.astro';
+import DocsSidebar from '@/components/layout/DocsSidebar.astro';
+import { MobileDocsDrawer } from '@/components/layout/MobileDocsDrawer';
+import { RuleDemo } from '@/components/docs/RuleDemo';
+import { action, playgroundPath, rules, slug, translator, type Language, type Rule } from '@/lib/catalog';
+import { describeHelperData } from '@/lib/helpers';
+
+interface Props {
+  lang: Language;
+  rule: Rule;
+}
+
+const { lang, rule } = Astro.props;
+const fa = lang === 'fa';
+const t = translator(lang);
+const base = import.meta.env.BASE_URL;
+const home = base + (fa ? 'fa/' : '');
+const guide = home + 'docs/';
+const route = 'docs/' + slug(rule) + '/';
+const paired = rule.schema === 'vBillPayment';
+const amount = rule.group === 'amounts';
+const output = paired
+  ? '{ billId: string, paymentId: string }'
+  : amount
+    ? rule.schema === 'vCurrencyRich'
+      ? '{ value: number, formatted: string, text: string }'
+      : 'number'
+    : 'string';
+const helpers = rule.helpers.map((name) => describeHelperData(name, paired, lang));
+const hasLookup = rule.helpers.some((name) => name.startsWith('get'));
+const currentIndex = rules.findIndex((r) => r.schema === rule.schema);
+const prevRule = currentIndex > 0 ? rules[currentIndex - 1] : undefined;
+const nextRule = currentIndex < rules.length - 1 ? rules[currentIndex + 1] : undefined;
+
+const extraOption =
+  rule.group === 'amounts'
+    ? t(
+        'Set inclusive min and max limits. The default minimum is zero for rial and toman. Absolute values cannot exceed Number.MAX_SAFE_INTEGER.',
+        'حداقل و حداکثر را با min و max مشخص کنید. خود این دو مقدار هم مجازند. حداقل پیش‌فرض برای ریال و تومان صفر است. قدر مطلق مبلغ نباید از Number.MAX_SAFE_INTEGER بیشتر شود.',
+      )
+    : rule.schema === 'vCryptoAddress'
+      ? t(
+          "Set ticker to 'BTC', 'ETH' or 'TRX' to restrict the network. Omit it to accept any supported network.",
+          "برای انتخاب شبکه، مقدار ticker را روی 'BTC'، 'ETH' یا 'TRX' بگذارید. بدون این گزینه هر سه شبکه مجازند.",
+        )
+      : rule.schema === 'vPersianText'
+        ? t(
+            'Enable allowDigits or allowPunctuation independently. Both default to false.',
+            'برای پذیرش رقم‌ها allowDigits و برای نشانه‌گذاری allowPunctuation را فعال کنید. هر دو در حالت پیش‌فرض غیرفعال‌اند.',
+          )
+        : '';
+---
+
+<Layout
+  lang={lang}
+  title={`${t(...rule.title)} · Valibot IR`}
+  description={t(...rule.description)}
+  route={route}
+  active="docs"
+>
+  <div class="mx-auto flex w-full max-w-6xl gap-10 px-5 py-10 sm:px-6 sm:py-12">
+    <DocsSidebar lang={lang} guide={guide} activeSchema={rule.schema} />
+
+    <article class="flex min-w-0 flex-1 flex-col gap-10">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <MobileDocsDrawer client:load lang={lang} guide={guide} activeSchema={rule.schema} />
+          <a href={guide} class="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            {t('Documentation', 'مستندات')}
+          </a>
+        </div>
+        <a
+          href={home + playgroundPath(rule)}
+          class="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+        >
+          <span>{t('Open in playground', 'باز کردن در آزمایشگاه')}</span>
+          <ArrowRightIcon className="hover-nudge size-4 rtl:rotate-180" />
+        </a>
+      </div>
+
+      <header class="flex max-w-2xl flex-col gap-3">
+        <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          {t(...rule.title)}
+        </h1>
+        <p class="text-base text-muted-foreground">{t(...rule.description)}</p>
+      </header>
+
+      <RuleDemo client:load schemaName={rule.schema} lang={lang} />
+
+      {rule.schema === 'vMobile' && (
+        <section class="flex flex-col gap-4 border-t pt-8">
+          <h2 class="text-2xl font-bold tracking-tight text-foreground">
+            {t('Accepted formats', 'قالب‌های مجاز')}
+          </h2>
+          <p class="max-w-2xl text-base text-muted-foreground">
+            {t(
+              'The number starts with 9 followed by nine digits. Persian, Arabic and English digits are accepted. Spaces and hyphens fail. This checks format only.',
+              'شماره با ۹ شروع می‌شود و پس از آن ۹ رقم می‌آید. رقم‌های فارسی، عربی و انگلیسی پذیرفته می‌شوند. فاصله و خط تیره مجاز نیستند. این قاعده فقط قالب شماره را بررسی می‌کند.',
+            )}
+          </p>
+          <div class="overflow-x-auto rounded-lg border">
+            <table class="w-full text-start text-sm">
+              <thead class="border-b bg-muted/50">
+                <tr>
+                  <th class="px-4 py-3 text-start font-semibold text-foreground">
+                    <code dir="ltr">strictZero</code>
+                  </th>
+                  <th class="px-4 py-3 text-start font-semibold text-foreground">
+                    {t('Valid examples', 'نمونه‌های معتبر')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                <tr>
+                  <td class="px-4 py-3">
+                    <code dir="ltr">'optional'</code>{' '}
+                    <span class="text-muted-foreground">{t('(default)', '(پیش‌فرض)')}</span>
+                  </td>
+                  <td class="px-4 py-3 font-mono" dir="ltr">
+                    09121234567 · 9121234567 · +989121234567
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3">
+                    <code dir="ltr">true</code>
+                  </td>
+                  <td class="px-4 py-3 font-mono" dir="ltr">
+                    09121234567
+                  </td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3">
+                    <code dir="ltr">false</code>
+                  </td>
+                  <td class="px-4 py-3 font-mono" dir="ltr">
+                    9121234567
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="max-w-2xl text-base text-muted-foreground">
+            {t(
+              'Validation preserves the input. Add normalizeDigits() to convert digits without changing the prefix. For a boolean result, use isIranianMobile(value).',
+              'اعتبارسنجی ورودی را تغییر نمی‌دهد. برای تبدیل رقم‌ها بدون تغییر پیش‌شماره از normalizeDigits() استفاده کنید. تابع isIranianMobile(value) نتیجه را به‌صورت بولی برمی‌گرداند.',
+            )}
+          </p>
+        </section>
+      )}
+
+      <section class="flex flex-col gap-5 border-t pt-8">
+        <h2 class="text-2xl font-bold tracking-tight text-foreground">
+          {t('API reference', 'راهنمای توابع')}
+        </h2>
+        <dl class="divide-y border-y">
+          <div class="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[180px_1fr]">
+            <dt class="text-sm font-medium text-muted-foreground">{t('Schema', 'اسکیما')}</dt>
+            <dd>
+              <code dir="ltr" class="font-mono text-sm font-medium text-foreground">
+                {rule.schema}(options?)
+              </code>
+            </dd>
+          </div>
+          {!paired && (
+            <div class="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[180px_1fr]">
+              <dt class="text-sm font-medium text-muted-foreground">
+                {t('Pipeline action', 'قاعدهٔ زنجیره')}
+              </dt>
+              <dd>
+                <code dir="ltr" class="font-mono text-sm font-medium text-foreground">
+                  {action(rule)}(options?)
+                </code>
+              </dd>
+            </div>
+          )}
+          <div class="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[180px_1fr]">
+            <dt class="text-sm font-medium text-muted-foreground">{t('Output', 'خروجی')}</dt>
+            <dd>
+              <code dir="ltr" class="font-mono text-sm text-foreground">
+                {output}
+              </code>
+            </dd>
+          </div>
+          <div class="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[180px_1fr]">
+            <dt class="text-sm font-medium text-muted-foreground">
+              {t('Related functions', 'توابع مرتبط')}
+            </dt>
+            <dd class="flex flex-col gap-3">
+              {helpers.map((helper) => (
+                <div class="flex flex-col gap-0.5">
+                  <code dir="ltr" class="w-fit font-mono text-sm font-medium text-foreground">
+                    {helper.signature}
+                  </code>
+                  <p class="text-sm text-muted-foreground">{helper.note}</p>
+                </div>
+              ))}
+            </dd>
+          </div>
+        </dl>
+
+        {!paired && !amount && rule.schema !== 'vMobile' && (
+          <p class="max-w-2xl text-base text-muted-foreground">
+            {t(
+              'On success the original string is returned unchanged.',
+              'در صورت موفقیت، رشتهٔ ورودی بدون تغییر برمی‌گردد.',
+            )}
+          </p>
+        )}
+
+        {hasLookup && (
+          <p class="max-w-2xl text-base text-muted-foreground">
+            {t(
+              'Validate before using lookup results. A lookup can return null or incomplete details, and reference data can change.',
+              'پیش از استفاده از اطلاعات تکمیلی، ورودی را اعتبارسنجی کنید. نتیجهٔ جست‌وجو ممکن است null یا ناقص باشد و داده‌های مرجع ممکن است تغییر کنند.',
+            )}
+          </p>
+        )}
+      </section>
+
+      <section class="flex flex-col gap-3 border-t pt-8">
+        <h2 class="text-2xl font-bold tracking-tight text-foreground">
+          {t('Options and errors', 'تنظیمات و خطاها')}
+        </h2>
+        {extraOption && <p class="max-w-2xl text-base text-muted-foreground">{extraOption}</p>}
+        <p class="max-w-2xl text-base text-muted-foreground">
+          {t(
+            "Errors default to Persian. Pass { locale: 'en' } for English or set message to override the default. Read the first error from result.issues[0].message when parsing fails.",
+            "پیام‌های خطا به‌طور پیش‌فرض فارسی‌اند. برای انگلیسی از { locale: 'en' } و برای متن دلخواه از message استفاده کنید. اگر اعتبارسنجی ناموفق بود، نخستین خطا را از result.issues[0].message بخوانید.",
+          )}
+        </p>
+      </section>
+
+      <nav
+        aria-label={t('Validator pagination', 'جابه‌جایی بین اعتبارسنج‌ها')}
+        class="grid grid-cols-1 gap-3 border-t pt-8 sm:grid-cols-2"
+      >
+        {prevRule ? (
+          <a
+            href={guide + slug(prevRule) + '/'}
+            class="group flex flex-col gap-1 rounded-lg border p-4 transition-colors hover:bg-muted/50"
+          >
+            <span class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+              {t('Previous', 'قبلی')}
+            </span>
+            <span class="text-base font-semibold text-foreground group-hover:text-primary">
+              {t(...prevRule.title)}
+            </span>
+          </a>
+        ) : (
+          <div />
+        )}
+
+        {nextRule && (
+          <a
+            href={guide + slug(nextRule) + '/'}
+            class="group flex flex-col items-end gap-1 rounded-lg border p-4 text-end transition-colors hover:bg-muted/50"
+          >
+            <span class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              {t('Next', 'بعدی')}
+              <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
+            </span>
+            <span class="text-base font-semibold text-foreground group-hover:text-primary">
+              {t(...nextRule.title)}
+            </span>
+          </a>
+        )}
+      </nav>
+    </article>
+  </div>
+</Layout>

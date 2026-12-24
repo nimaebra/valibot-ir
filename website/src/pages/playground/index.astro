@@ -1,0 +1,8 @@
+---
+import PlaygroundView from '@/components/views/PlaygroundView.astro';
+import { ruleBySchema } from '@/lib/catalog';
+
+const rule = ruleBySchema('vMobile')!;
+---
+
+<PlaygroundView lang="en" rule={rule} />

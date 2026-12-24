@@ -1,0 +1,59 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { FormBuilder } from '@/components/playground/FormBuilder';
+import { translator, type Language } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+}
+
+const { lang } = Astro.props;
+const t = translator(lang);
+const base = import.meta.env.BASE_URL;
+const home = base + (lang === 'fa' ? 'fa/' : '');
+---
+
+<Layout
+  lang={lang}
+  title={`${t('Playground', 'آزمایشگاه')} · ${t('Form builder', 'فرم‌ساز')} · Valibot IR`}
+  description={t(
+    'Compose multi-field Valibot schemas with Iranian validators, test values locally, and copy generated TypeScript.',
+    'اسکیمای چندفیلدی Valibot را با اعتبارسنج‌های ایرانی بسازید، مقادیر را بررسی کنید و کد تایپ‌اسکریپت را کپی کنید.',
+  )}
+  route="playground/form/"
+  active="builder"
+>
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-6 sm:py-12">
+    <div class="flex flex-col gap-5">
+      <div class="inline-flex w-fit items-center gap-1 rounded-lg border bg-muted p-1">
+        <a
+          href={home + 'playground/'}
+          class="rounded-md px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {t('Explorer', 'اعتبارسنج‌ها')}
+        </a>
+        <a
+          href={home + 'playground/form/'}
+          aria-current="page"
+          class="rounded-md bg-card px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-xs"
+        >
+          {t('Form builder', 'فرم‌ساز')}
+        </a>
+      </div>
+
+      <header class="flex max-w-2xl flex-col gap-2">
+        <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          {t('Form builder', 'فرم‌ساز')}
+        </h1>
+        <p class="text-base text-muted-foreground">
+          {t(
+            'Try a registration form, then add fields or change the rules.',
+            'فرم ثبت‌نام را امتحان کنید، فیلد اضافه کنید یا قواعد اعتبارسنجی را تغییر دهید.',
+          )}
+        </p>
+      </header>
+    </div>
+
+    <FormBuilder client:load lang={lang} />
+  </div>
+</Layout>

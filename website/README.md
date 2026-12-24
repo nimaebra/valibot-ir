@@ -1,53 +1,54 @@
 # Valibot IR website
 
-Run `pnpm install --frozen-lockfile` at the repository root, then `pnpm site:preview`. Open [the English homepage](http://127.0.0.1:4173/) or [the Persian homepage](http://127.0.0.1:4173/fa/). Run `pnpm site:build` after edits and refresh the browser.
+The documentation and playground website is built as a pnpm workspace package using **Astro**, **React**, **Tailwind CSS v4**, **shadcn/ui** (Radix UI primitives), **Lucide** icons, and self-hosted **Fontsource** variable fonts (`Geist`, `Vazirmatn`, and `JetBrains Mono`).
 
-The build writes the homepages, documentation indexes and individual reference pages to `website/dist` and uses the existing development dependency on esbuild. The local demo bundles the public exports from this checkout. Keep this preview local until the site can use the latest stable npm package and verified installation instructions.
+## Development
+
+Run `pnpm install --frozen-lockfile` from the repository root, then:
+
+```sh
+pnpm site:dev
+```
+
+For a full verification and production preview (including type-checking all generated TypeScript snippets against the checkout):
+
+```sh
+pnpm site:build
+pnpm site:preview
+```
+
+Open [the English homepage](http://127.0.0.1:4173/) or [the Persian homepage](http://127.0.0.1:4173/fa/).
+
+## Project structure
+
+- `src/layouts/Layout.astro`: Shared document shell, theme persistence, hreflang/canonical metadata, sticky header, footer, and scroll-reveal observer.
+- `src/styles/global.css`: Tailwind CSS v4 `@theme inline` tokens for light and dark themes, typography rules, syntax highlighting, and reduced-motion animations.
+- `src/components/ui/`: Shared shadcn/ui primitives built on Radix UI and `cva`.
+- `src/components/shared/`: Shared `RtlProvider`, `CodeBlock`, and `ValidationResult` components.
+- `src/components/home/`: Above-the-fold `HomeWorkbench`, `InterfaceShowcase`, and `InstallTabs`.
+- `src/components/docs/`: Interactive `RuleDemo` used across all 19 validator reference pages.
+- `src/components/playground/`: Shared `OptionControls`, `ValidatorExplorer`, and `FormBuilder`.
+- `src/components/views/`: Bilingual Astro views powering English and Persian routes.
+- `src/lib/`: Canonical validator catalog, helper docs, snippet generator, metadata lookup runner, and schema builder.
 
 ## Add a validator page
 
-Start at [the English index](http://127.0.0.1:4173/docs/) or [the Persian index](http://127.0.0.1:4173/fa/docs/). Add a bilingual entry in `scripts/site/catalog.ts` with synthetic valid and invalid samples. Describe new lookup functions in `helpers.ts` and schema options in `reference.ts`.
-
-Run `pnpm site:build`. The build compares the catalog to the runtime exports, checks valid and invalid fixtures in both languages and type-checks the copyable examples. A page only appears if its schema is available in this checkout.
-
-## Check the mobile example
-
-1. Visit `/docs/mobile/` and switch languages. Confirm that the equivalent Persian page opens, the layout mirrors and the code stays left to right.
-2. Use Tab to reach the input. Toggle digit conversion with Space. The parsed output should change between Persian and ASCII digits while the input stays unchanged.
-3. Require a leading zero and try the international example. It should fail. Switch back to all formats and confirm it passes.
-4. Copy the schema. Check that the selected options appear and the entered phone number does not.
-5. Check the browser network panel while typing. The demo should send no requests.
-
-The self-hosted Manrope and Vazirmatn variable fonts come from Fontsource. Their SIL Open Font Licenses are in `fonts/`.
-
-## Validator explorer
-
-Open [Playground](http://127.0.0.1:4173/playground/) or [آزمایشگاه](http://127.0.0.1:4173/fa/playground/). Each reference links to its own explorer route. Changing the validator loads its default examples. Reset restores the options while keeping the current input.
-
-The explorer builds the live schema and copyable TypeScript from the same configuration. Test values are kept out of the generated schema and the URL. The site build type-checks a configured example for every available validator in both languages.
-
-Check a mobile number with and without digit conversion, test a mismatched pair of bill and payment IDs, and set a minimum amount above the maximum. Invalid limits should disable copying until corrected.
-
-## Form builder
-
-Open [Form builder](http://127.0.0.1:4173/playground/form/) or [فرم‌ساز](http://127.0.0.1:4173/fa/playground/form/). Start with the registration example and try an invalid national code. The error should appear beside that field and the parsed object should disappear. Restore the valid sample and compare the output with `v.safeParse(schema, input)` using the copied TypeScript.
-
-Add a field, rename it and select a validator. Changing validators resets that field’s sample and settings. Duplicate or empty names, reserved object keys and invalid limits disable copying. Field names and options appear in the schema. Test values stay in memory and disappear on reload.
+1. Add a bilingual entry to `website/src/lib/catalog.ts` with synthetic valid and invalid samples.
+2. Describe any new lookup or helper functions in `website/src/lib/helpers.ts` and live metadata formatting in `website/src/lib/lookup.ts`.
+3. Run `pnpm site:build`. `scripts/site/verify.ts` compares the catalog against every public export of `valibot-ir`, validates all fixtures in both languages, and compiles every generated TypeScript snippet with `tsc`.
 
 ## GitHub Pages
 
-The public site lives under `https://nimaebra.github.io/valibot-ir/`. It documents one version at a time. The release build requires the checkout version to match the stable npm `latest` tag. The public examples, type checks and browser bundles all use that installed package.
+The public site lives at `https://nimaebra.github.io/valibot-ir/`. It documents one release version at a time. The release build verifies that the checkout version matches the stable npm `latest` tag and bundles that exact published package via Vite alias.
 
 ### Rehearse locally
 
-Run `pnpm site:pages:preview` and open [English](http://127.0.0.1:4174/valibot-ir/) or [فارسی](http://127.0.0.1:4174/valibot-ir/fa/). This uses a local npm archive and the dependencies from the frozen install. It works before the first release. Its version link and installation command are previews until npm publication.
+Run `pnpm site:pages:preview` and open [English](http://127.0.0.1:4174/valibot-ir/) or [فارسی](http://127.0.0.1:4174/valibot-ir/fa/). This packs the local checkout into a temporary tarball, verifies all routes/assets/canonicals/sitemap, and never embeds local preview text in production output.
 
-Run `pnpm site:pages:test` for the same checks without a server. CI verifies internal paths, assets, version links and canonical URLs. The rehearsal output stays in `website/rehearsal/`.
+Run `pnpm site:pages:test` for the same checks without starting a server.
 
 ### Deploy a stable release
 
-1. After publishing, verify the npm badge and installation instructions in a clean project. Confirm `npm view valibot-ir@latest version` matches `package.json` on `main`.
-2. Run `pnpm site:pages` to build from npm. If the registry is unavailable or the versions differ, stop. A previous local build may still exist.
-3. In repository Settings → Pages, choose GitHub Actions as the source. Run **Deploy documentation** manually from `main`. Only the contents of `website/pages/valibot-ir/` are uploaded. GitHub supplies the project path.
-4. Check the homepages, a deep link such as `/valibot-ir/fa/docs/mobile/`, the language switcher and both playground modes. Confirm the footer version and test the copied install command.
-5. For a site regression, revert the affected site change on `main` through review and rerun the workflow against the current stable package.
+1. Confirm `npm view valibot-ir@latest version` matches `package.json` on `main`.
+2. Run `pnpm site:pages` to build against the published npm package.
+3. In repository Settings → Pages, choose GitHub Actions as the source and run **Deploy documentation** manually from `main`.

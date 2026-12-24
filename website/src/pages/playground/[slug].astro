@@ -1,0 +1,14 @@
+---
+import PlaygroundView from '@/components/views/PlaygroundView.astro';
+import { rules, slug, type Rule } from '@/lib/catalog';
+
+export function getStaticPaths() {
+  return rules
+    .filter((rule) => rule.schema !== 'vMobile')
+    .map((rule) => ({ params: { slug: slug(rule) }, props: { rule } }));
+}
+
+const { rule } = Astro.props as { rule: Rule };
+---
+
+<PlaygroundView lang="en" rule={rule} />

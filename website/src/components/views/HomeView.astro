@@ -1,0 +1,155 @@
+---
+import { ArrowRightIcon, BookOpenIcon } from 'lucide-react';
+import Layout from '@/layouts/Layout.astro';
+import { HomeWorkbench } from '@/components/home/HomeWorkbench';
+import { InterfaceShowcase } from '@/components/home/InterfaceShowcase';
+import { InstallTabs } from '@/components/home/InstallTabs';
+import { buttonVariants } from '@/components/ui/button';
+import { groups, rules, slug, translator, type Language } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+}
+
+const { lang } = Astro.props;
+const fa = lang === 'fa';
+const t = translator(lang);
+const base = import.meta.env.BASE_URL;
+const home = base + (fa ? 'fa/' : '');
+const guide = home + 'docs/';
+const repo = 'https://github.com/nimaebra/valibot-ir';
+const release = Boolean(process.env.SITE_VERSION);
+---
+
+<Layout
+  lang={lang}
+  title={`${t('Iranian validation', 'اعتبارسنجی داده‌های ایرانی')} · Valibot IR`}
+  description={t(
+    'Validate Iranian national codes, mobile numbers, Sheba IBANs, bank cards, and Jalali dates locally in TypeScript with Valibot.',
+    'کد ملی، شماره موبایل، شبا، شماره کارت و تاریخ شمسی را با تایپ‌اسکریپت و بدون نیاز به سرور در Valibot بررسی کنید.',
+  )}
+  route=""
+  active="home"
+>
+  <section class="relative -mt-16 overflow-x-clip pt-24 pb-16 sm:pt-28 sm:pb-20">
+    <div class="hero-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+    <div class="relative mx-auto flex w-full max-w-6xl flex-col gap-10 px-5 sm:gap-12 sm:px-6">
+      <div class="mx-auto flex max-w-4xl flex-col items-center gap-5 text-center">
+        <h1
+          class:list={[
+            'hero-stagger font-bold text-foreground',
+            fa
+              ? 'text-4xl leading-[1.35] sm:text-5xl lg:text-6xl'
+              : 'text-4xl leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.25rem]',
+          ]}
+        >
+          {t('Iranian validation for Valibot', 'اعتبارسنجی داده‌های ایرانی برای Valibot')}
+        </h1>
+        <p class="hero-stagger hero-stagger-1 max-w-2xl text-base leading-relaxed text-muted-foreground">
+          {t(
+            'Validate national codes, mobile numbers, Sheba IBANs, bank cards, and Jalali dates locally in TypeScript.',
+            'کد ملی، شماره موبایل، شبا، شماره کارت و تاریخ شمسی را با تایپ‌اسکریپت و بدون نیاز به سرور بررسی کنید.',
+          )}
+        </p>
+        <div class="hero-stagger hero-stagger-2 pt-1">
+          <a href={guide} class={buttonVariants({ size: 'lg' })}>
+            <BookOpenIcon data-icon="inline-start" className="size-4" />
+            <span>{t('Read the docs', 'مشاهدهٔ مستندات')}</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-stagger hero-stagger-3">
+        <HomeWorkbench client:load lang={lang} guideUrl={guide} />
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal-section border-t py-16 sm:py-20">
+    <div class="mx-auto flex w-full max-w-5xl flex-col gap-10 px-5 sm:px-6">
+      <div class="flex flex-col gap-2 max-w-2xl">
+        <h2 class="text-2xl font-bold tracking-tight text-foreground">
+          {t('Nineteen validators across seven domains', 'نوزده اعتبارسنج در هفت حوزه')}
+        </h2>
+        <p class="text-base text-muted-foreground">
+          {t(
+            'Select any validator to test valid and invalid inputs, inspect lookup metadata, and copy strict TypeScript.',
+            'هر اعتبارسنج را انتخاب کنید تا ورودی معتبر و نامعتبر را بسنجید، اطلاعات تکمیلی را ببینید و کد تایپ‌اسکریپت آن را کپی کنید.',
+          )}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
+        {Object.entries(groups).map(([id, title]) => {
+          const items = rules.filter((r) => r.group === id);
+          if (!items.length) return null;
+          return (
+            <div class="flex flex-col">
+              <h3 class="pb-3 text-base font-semibold text-foreground">{t(...title)}</h3>
+              <ul class="flex flex-col divide-y border-t">
+                {items.map((rule) => (
+                  <li>
+                    <a
+                      href={guide + slug(rule) + '/'}
+                      class="group flex items-center justify-between gap-4 py-3 text-sm transition-colors hover:text-primary"
+                    >
+                      <span class="font-medium text-foreground group-hover:text-primary">
+                        {t(...rule.title)}
+                      </span>
+                      <span class="flex items-center gap-2">
+                        <code dir="ltr" class="font-mono text-sm text-muted-foreground group-hover:text-primary">
+                          {rule.schema}
+                        </code>
+                        <ArrowRightIcon className="hover-nudge size-4 text-muted-foreground group-hover:text-primary rtl:rotate-180" />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal-section border-t bg-muted/30 py-16 sm:py-20">
+    <div class="mx-auto w-full max-w-5xl px-5 sm:px-6">
+      <InterfaceShowcase client:visible lang={lang} />
+    </div>
+  </section>
+
+  <section id="install" class="reveal-section border-t py-16 sm:py-20">
+    <div class="mx-auto flex w-full max-w-5xl flex-col gap-10 px-5 sm:px-6">
+      <div class="flex flex-col gap-5">
+        <h2 class="text-2xl font-bold tracking-tight text-foreground">
+          {release
+            ? t('Install in seconds', 'نصب سریع')
+            : t('Install from source', 'نصب از کد منبع')}
+        </h2>
+        <InstallTabs client:visible lang={lang} release={release} repo={repo} />
+      </div>
+
+      <div class="flex flex-col items-start justify-between gap-4 border-t pt-8 sm:flex-row sm:items-center">
+        <div class="flex flex-col gap-1">
+          <h3 class="text-base font-semibold text-foreground">
+            {t('Build a complete form schema in your browser', 'ساخت اسکیمای کامل فرم در مرورگر')}
+          </h3>
+          <p class="text-base text-muted-foreground">
+            {t(
+              'Combine multiple Iranian fields, toggle normalization per field, and copy one typed v.object schema.',
+              'چند فیلد ایرانی را کنار هم بچینید، تبدیل رقم‌ها را برای هر فیلد تنظیم کنید و اسکیمای کامل v.object را کپی کنید.',
+            )}
+          </p>
+        </div>
+        <a
+          href={home + 'playground/form/'}
+          class="group inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+        >
+          <span>{t('Open form builder', 'باز کردن فرم‌ساز')}</span>
+          <ArrowRightIcon className="hover-nudge size-4 rtl:rotate-180" />
+        </a>
+      </div>
+    </div>
+  </section>
+</Layout>

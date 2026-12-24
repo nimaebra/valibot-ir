@@ -1,0 +1,105 @@
+---
+import '@fontsource-variable/geist';
+import '@fontsource-variable/vazirmatn';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import Header from '@/components/layout/Header.astro';
+import Footer from '@/components/layout/Footer.astro';
+import type { Language } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+  title: string;
+  description: string;
+  route: string;
+  active: 'home' | 'docs' | 'playground' | 'builder';
+}
+
+const { lang, title, description, route, active } = Astro.props;
+const fa = lang === 'fa';
+const base = import.meta.env.BASE_URL;
+const version = process.env.SITE_VERSION || undefined;
+const home = base + (fa ? 'fa/' : '');
+const guide = home + 'docs/';
+const alternate = base + (fa ? '' : 'fa/') + route;
+const repo = 'https://github.com/nimaebra/valibot-ir';
+const origin = 'https://nimaebra.github.io';
+---
+
+<!doctype html>
+<html lang={lang} dir={fa ? 'rtl' : 'ltr'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {version ? (
+      <>
+        <link rel="canonical" href={origin + home + route} />
+        <link rel="alternate" hreflang="en" href={origin + base + route} />
+        <link rel="alternate" hreflang="fa" href={origin + base + 'fa/' + route} />
+      </>
+    ) : (
+      <meta name="robots" content="noindex" />
+    )}
+    <link rel="icon" href={base + 'mark.svg'} type="image/svg+xml" />
+    <script is:inline>
+      try {
+        var saved = localStorage.getItem('valibot-ir-theme');
+        var theme =
+          saved === 'dark' || saved === 'light'
+            ? saved
+            : matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.classList.add('js-reveal');
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+    >
+      {fa ? 'رفتن به محتوای اصلی' : 'Skip to main content'}
+    </a>
+
+    <Header
+      lang={lang}
+      base={base}
+      home={home}
+      guide={guide}
+      alternate={alternate}
+      active={active}
+      repo={repo}
+    />
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <Footer lang={lang} base={base} home={home} version={version} repo={repo} />
+
+    <script>
+      const sections = document.querySelectorAll('.reveal-section');
+      if (sections.length > 0 && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.setAttribute('data-visible', 'true');
+                observer.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.04, rootMargin: '0px 0px 80px 0px' },
+        );
+        for (const section of sections) observer.observe(section);
+      } else {
+        for (const section of sections) section.setAttribute('data-visible', 'true');
+      }
+    </script>
+  </body>
+</html>

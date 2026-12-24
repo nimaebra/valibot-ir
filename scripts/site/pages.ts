@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -16,7 +15,7 @@ import manifest from '../../package.json' with { type: 'json' };
 
 const rehearsal = process.argv[2] === '--test';
 const output = rehearsal ? 'website/rehearsal' : 'website/pages';
-const stage = mkdtempSync('website/.pages-');
+const stage = resolve(mkdtempSync('website/.pages-'));
 const registry = '--registry=https://registry.npmjs.org';
 const base = '/valibot-ir/';
 const origin = 'https://nimaebra.github.io';
@@ -28,14 +27,14 @@ function verify(dir: string, version: string) {
   const routes = files.map((file) => base + file.slice(0, -'index.html'.length));
   assert(routes.includes(base + 'fa/playground/form/'));
   for (const [index, file] of files.entries()) {
-    const html = readFileSync(dir + '/' + file, 'utf8').split('<script>')[0]!;
+    const html = readFileSync(dir + '/' + file, 'utf8');
     assert(html.includes('href="' + origin + routes[index] + '"'), file);
     assert(html.includes('>v' + version + '</a>'), file);
     assert(!html.includes('npm pack'), file);
-    for (const [, url] of html.matchAll(/(?:href|src|<option value)="([^"]+)"/g)) {
+    for (const [, url] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (!url?.startsWith('/')) continue;
       assert(url.startsWith(base), file + ' escapes project path: ' + url);
-      const path = url.split('#')[0]!;
+      const path = url.split('#')[0]!.split('?')[0]!;
       assert(
         path.endsWith('/')
           ? routes.includes(path)
@@ -59,7 +58,6 @@ function verify(dir: string, version: string) {
 try {
   const version = manifest.version;
   assert.match(version, /^\d+\.\d+\.\d+$/);
-  // The consumer package boundary prevents self-references to the checkout.
   writeFileSync(
     stage + '/package.json',
     JSON.stringify({ name: 'pages-consumer', private: true, type: 'module' }),
@@ -78,7 +76,6 @@ try {
       ],
       { encoding: 'utf8' },
     ).trim();
-    // Use the frozen installation for dependencies, even on a runner with an empty npm cache.
     const pkg = stage + '/node_modules/valibot-ir';
     mkdirSync(pkg, { recursive: true });
     execFileSync('tar', ['-xzf', stage + '/' + archive, '-C', pkg, '--strip-components=1']);
@@ -101,22 +98,28 @@ try {
       { cwd: stage, stdio: 'inherit' },
     );
   }
-  mkdirSync(stage + '/src');
-  writeFileSync(stage + '/src/index.ts', "export * from 'valibot-ir';\n");
-  cpSync('scripts/site', stage + '/scripts/site', { recursive: true });
-  cpSync('tsconfig.json', stage + '/tsconfig.json');
-  for (const name of ['fonts', 'mark.svg', 'sim.svg', 'style.css'])
-    cpSync('website/' + name, stage + '/website/' + name, { recursive: true });
-  execFileSync(process.execPath, ['scripts/site/build.ts', version], {
-    cwd: stage,
+
+  const pkgEntry = resolve(stage, 'node_modules/valibot-ir/dist/index.mjs');
+  execFileSync(process.execPath, ['scripts/site/verify.ts', pkgEntry], { stdio: 'inherit' });
+
+  const distDir = resolve(stage, 'dist');
+  execFileSync('pnpm', ['--filter', './website', 'run', 'build'], {
     stdio: 'inherit',
+    env: {
+      ...process.env,
+      ASTRO_TELEMETRY_DISABLED: '1',
+      SITE_BASE: base,
+      SITE_VERSION: version,
+      SITE_OUT: distDir,
+      VALIBOT_IR_ENTRY: pkgEntry,
+    },
   });
-  const dir = stage + '/website/dist';
-  verify(dir, version);
+
+  verify(distDir, version);
   mkdirSync(output, { recursive: true });
   const destination = resolve(output, 'valibot-ir');
   rmSync(destination, { recursive: true, force: true });
-  renameSync(dir, destination);
+  renameSync(distDir, destination);
 } finally {
   rmSync(stage, { recursive: true, force: true });
 }
