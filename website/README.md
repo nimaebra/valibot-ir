@@ -27,3 +27,9 @@ Open [Playground](http://127.0.0.1:4173/playground/) or [آزمایشگاه](htt
 The explorer builds the live schema and copyable TypeScript from the same configuration. Test values are kept out of the generated schema and the URL. The site build type-checks a configured example for every available validator in both languages.
 
 Check a mobile number with and without digit conversion, test a mismatched pair of bill and payment IDs, and set a minimum amount above the maximum. Invalid limits should disable copying until corrected.
+
+## Form builder
+
+Open [Form builder](http://127.0.0.1:4173/playground/form/) or [فرم‌ساز](http://127.0.0.1:4173/fa/playground/form/). Start with the registration example and try an invalid national code. The error should appear beside that field and the parsed object should disappear. Restore the valid sample and compare the output with `v.safeParse(schema, input)` using the copied TypeScript.
+
+Add a field, rename it and select a validator. Changing validators resets that field’s sample and settings. Duplicate or empty names, reserved object keys and invalid limits disable copying. Field names and options appear in the schema. Test values stay in memory and disappear on reload.

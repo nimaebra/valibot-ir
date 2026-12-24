@@ -1,4 +1,4 @@
-import { configure, type Options } from './configuration.ts';
+import { configure, objectSchema, type Options } from './configuration.ts';
 import { playgroundPath } from './explorer.ts';
 import { mobileSnippet } from './snippets.ts';
 import { strict as assert } from 'node:assert';
@@ -73,6 +73,24 @@ try {
         writeFileSync(examples + '/' + slug(rule) + '-' + locale + '.mts', snippet(rule, locale));
     }
   }
+  for (const locale of languages) {
+    const { schema, source } = objectSchema([
+      { key: 'phone', config: configure('vMobile', ir.vMobile, { locale }, true) },
+      {
+        key: 'nationalCode',
+        config: configure('vNationalCode', ir.vNationalCode, { locale }, false),
+      },
+    ]);
+    writeFileSync(examples + '/registration-' + locale + '.mts', source);
+    const id = rules.find((rule) => rule.schema === 'vNationalCode')!;
+    const phone = '۰۹۱۲۱۲۳۴۵۶۷';
+    const invalid = v.safeParse(schema, { phone, nationalCode: id.invalid });
+    assert.equal(invalid.issues?.[0]?.path?.[0].key, 'nationalCode');
+    assert.deepEqual(v.parse(schema, { phone, nationalCode: id.valid }), {
+      phone: '09121234567',
+      nationalCode: id.valid,
+    });
+  }
   assert.deepEqual(
     [...documented].sort(),
     Object.keys(ir).sort(),
@@ -106,6 +124,14 @@ async function bundle(contents: string) {
     target: 'es2022',
   });
   return result.outputFiles[0]!.text;
+}
+const builder = await bundle(
+  "import {startBuilder} from './scripts/site/builder.ts'; startBuilder();",
+);
+for (const language of languages) {
+  const dir = out + (language === 'fa' ? '/fa/' : '/') + 'playground/form/';
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(dir + 'index.html', render(language, 'builder', builder));
 }
 const mobile = await bundle("import {mountMobile} from './scripts/site/demo.ts'; mountMobile();");
 for (const page of ['home', 'index', ...rules] as const) {

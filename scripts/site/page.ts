@@ -19,9 +19,9 @@ function icon(name: keyof typeof paths) {
 
 export function render(
   language: 'en' | 'fa',
-  page: 'home' | 'index' | Rule,
+  page: 'builder' | 'home' | 'index' | Rule,
   script: string,
-  playground = false,
+  playground = page === 'builder',
 ) {
   const fa = language === 'fa';
   const t = (en: string, persian: string) => (fa ? persian : en);
@@ -29,19 +29,23 @@ export function render(
   const docs = !playground && page !== 'home';
   const guide = home + 'docs/';
   const route =
-    playground && typeof page === 'object'
-      ? playgroundPath(page)
-      : typeof page === 'object'
-        ? 'docs/' + slug(page) + '/'
-        : docs
-          ? 'docs/'
-          : '';
+    page === 'builder'
+      ? 'playground/form/'
+      : playground && typeof page === 'object'
+        ? playgroundPath(page)
+        : typeof page === 'object'
+          ? 'docs/' + slug(page) + '/'
+          : docs
+            ? 'docs/'
+            : '';
   const pageTitle =
-    typeof page === 'object'
-      ? t(...page.title)
-      : docs
-        ? t('Documentation', 'مستندات')
-        : t('Iranian validation', 'اعتبارسنجی داده‌های ایرانی');
+    page === 'builder'
+      ? t('Form builder', 'فرم‌ساز')
+      : typeof page === 'object'
+        ? t(...page.title)
+        : docs
+          ? t('Documentation', 'مستندات')
+          : t('Iranian validation', 'اعتبارسنجی داده‌های ایرانی');
   const alternate = (fa ? '/' : '/fa/') + route;
   const brand = `<a class="brand" dir="ltr" href="${home}"><img width="34" height="34" src="/mark.svg" alt="">Valibot IR</a>`;
   const copy = (id: string) =>
@@ -106,6 +110,24 @@ npm pack</code></pre>${copy('install-code')}</div>
  </tbody></table>
  <h2>${t('Parsed output', 'خروجی')}</h2>
  <p>${t('Validation preserves the input. Add <code>normalizeDigits()</code> to convert digits without changing the prefix. For a boolean result, use <code>isIranianMobile(value)</code>.', 'اعتبارسنجی ورودی را تغییر نمی‌دهد. برای تبدیل رقم‌ها بدون تغییر پیش‌شماره از <code>normalizeDigits()</code> استفاده کنید. تابع <code>isIranianMobile(value)</code> نتیجه را به‌صورت بولی برمی‌گرداند.')}</p>`;
+  const tabs = playground
+    ? `<div class="modes">
+  <a href="${home}playground/" ${page !== 'builder' ? 'aria-current="page"' : ''}>${t('Explorer', 'اعتبارسنج‌ها')}</a>
+  <a href="${home}playground/form/" ${page === 'builder' ? 'aria-current="page"' : ''}>${t('Form builder', 'فرم‌ساز')}</a></div>`
+    : '';
+  const builder = `<article class="explorer builder">
+  <h1>${pageTitle}</h1>
+  <p>${t('Try a registration form, then add fields or change the rules.', 'فرم ثبت‌نام را امتحان کنید، فیلد اضافه کنید یا قواعد اعتبارسنجی را تغییر دهید.')}</p>
+  <div class="workspace">
+  <div class="lab"><div id="rows"></div><button id="add">${t('+ Add field', '+ افزودن فیلد')}</button></div>
+  <div class="inspector">
+  <section class="response"><div id="result" role="status"></div>
+  <h2>${t('Parsed output', 'خروجی')}</h2><pre id="parsed" dir="ltr"></pre></section>
+  <div class="code"><div class="file"><span dir="ltr">schema.ts</span>${copy('snippet')}</div>
+  <pre tabindex="0" dir="ltr"><code id="snippet"></code></pre></div>
+  </div></div>
+  <p class="privacy">${t('Copied code includes field names and settings. Test values stay in your browser.', 'کد کپی‌شده شامل نام فیلدها و تنظیمات است. مقادیر آزمایشی فقط در مرورگر شما می‌مانند.')}</p>
+  </article>`;
   return `<!doctype html>
 <html lang="${language}" dir="${fa ? 'rtl' : 'ltr'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -117,7 +139,7 @@ npm pack</code></pre>${copy('install-code')}</div>
 <a href="${home}#install">${t('Install', 'نصب')}</a></div>
 <a class="language" href="${alternate}" hreflang="${fa ? 'en' : 'fa'}">${icon('globe')}${fa ? 'English' : 'فارسی'}</a>
 <a class="git" href="${repo}">GitHub ${icon('external')}</a></nav></header>
-<main>${page === 'home' ? intro + demo + install : page === 'index' ? overview(t, guide) : playground ? explorer(page, home, copy('snippet')) : reference(page, t, guide, copy('snippet'), mobilePage, language)}</main>
+<main>${tabs}${page === 'builder' ? builder : page === 'home' ? intro + demo + install : page === 'index' ? overview(t, guide) : playground ? explorer(page, home, copy('snippet')) : reference(page, t, guide, copy('snippet'), mobilePage, language)}</main>
 <footer>${brand}<a href="${repo}/blob/main/LICENSE">${t('MIT license', 'مجوز MIT')}</a></footer>
 <script>${script}</script></body></html>`;
 }
