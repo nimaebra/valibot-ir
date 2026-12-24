@@ -24,6 +24,8 @@ jobs:
       - run: pnpm check
       - run: pnpm site:build
         if: matrix.valibot == '1'
+      - run: node scripts/site/pages.ts --test
+        if: matrix.valibot == '1'
       - run: pnpm test:package ${{ matrix.valibot }}
       # Published versions still need to pass CI. Reserve publish checks for pnpm release:check.
       - run: npm pack --dry-run --ignore-scripts

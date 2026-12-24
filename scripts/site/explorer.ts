@@ -4,7 +4,7 @@ export const playgroundPath = (rule: Rule) =>
   'playground/' + (rule.schema === 'vMobile' ? '' : slug(rule) + '/');
 
 export function explorer(rule: Rule, home: string, copy: string) {
-  const t = (...pair: Translation) => pair[home === '/' ? 0 : 1];
+  const t = (...pair: Translation) => pair[home.endsWith('/fa/') ? 1 : 0];
   const pair = rule.schema === 'vBillPayment';
   const select = validatorOptions(rule, home, (r) => home + playgroundPath(r));
   return `<article class="explorer">
@@ -36,7 +36,7 @@ export function explorer(rule: Rule, home: string, copy: string) {
 }
 
 export function validatorOptions(rule: Rule, home: string, value: (r: Rule) => string) {
-  const t = (...pair: Translation) => pair[home === '/' ? 0 : 1];
+  const t = (...pair: Translation) => pair[home.endsWith('/fa/') ? 1 : 0];
   return Object.entries(groups)
     .map(([id, label]) => {
       const items = rules.filter((r) => r.group === id);
@@ -46,7 +46,7 @@ export function validatorOptions(rule: Rule, home: string, value: (r: Rule) => s
     .join('');
 }
 export function optionFields(rule: Rule, home: string, prefix = '') {
-  const t = (...pair: Translation) => pair[home === '/' ? 0 : 1];
+  const t = (...pair: Translation) => pair[home.endsWith('/fa/') ? 1 : 0];
   const pair = rule.schema === 'vBillPayment';
   const amount = rule.group === 'amounts';
   const checkbox = (id: string, label: string) =>
@@ -56,6 +56,6 @@ export function optionFields(rule: Rule, home: string, prefix = '') {
  ${amount ? `<div class="bounds"><label>${t('Minimum', 'حداقل')}<input type="number" step="any" id="${prefix}min" dir="ltr" placeholder="${rule.schema === 'vCurrencyRich' ? '−MAX_SAFE_INTEGER' : '0'}"></label><label>${t('Maximum', 'حداکثر')}<input type="number" step="any" id="${prefix}max" dir="ltr" placeholder="MAX_SAFE_INTEGER"></label></div>` : ''}
  ${rule.schema === 'vPersianText' ? checkbox('allowDigits', t('Allow digits', 'پذیرش رقم‌ها')) + checkbox('allowPunctuation', t('Allow punctuation', 'پذیرش نشانه‌های نگارشی')) : ''}
  ${!amount && !pair ? checkbox('normalize', t('Convert digits to English', 'تبدیل رقم‌ها به انگلیسی')) : ''}
- <label>${t('Error language', 'زبان پیام خطا')}<select id="${prefix}locale"><option value="en" ${home === '/' ? 'selected' : ''}>English</option><option value="fa" ${home !== '/' ? 'selected' : ''}>فارسی</option></select></label>
+ <label>${t('Error language', 'زبان پیام خطا')}<select id="${prefix}locale"><option value="en" ${!home.endsWith('/fa/') ? 'selected' : ''}>English</option><option value="fa" ${home.endsWith('/fa/') ? 'selected' : ''}>فارسی</option></select></label>
 `;
 }

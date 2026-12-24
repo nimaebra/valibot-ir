@@ -2,3 +2,5 @@ pnpm-lock.yaml
 dist/
 coverage/
 website/dist/
+website/pages/
+website/rehearsal/
