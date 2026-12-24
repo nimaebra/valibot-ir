@@ -121,6 +121,31 @@ isNationalCode('1234567891'); // true
 
 Use `vFinancial()` for a field that accepts either a card number or a Sheba (Iranian IBAN).
 
+### Persian text
+
+Requires `valibot-ir` 0.2.0 or later. The validator uses Unicode NFC for comparison only. For example, both forms of `آرش` pass whether the first letter is a single character or an alef followed by a combining madda.
+
+Use `vPersianText()` for names and labels. It requires at least one Persian letter and accepts ordinary spaces, half-spaces between letters and Arabic keyboard variants of kaf and yeh. It preserves the input. Add `normalizeText()` to your pipeline if you want to convert those variants and digits.
+
+```ts
+import * as v from 'valibot';
+import { isPersianText, persianText, vPersianText } from 'valibot-ir';
+
+isPersianText('محمد‌رضا'); // true
+isPersianText('پلاک ۱۲'); // false
+v.parse(vPersianText({ allowDigits: true }), 'پلاک ۱۲'); // 'پلاک ۱۲'
+
+const greeting = v.pipe(v.string(), persianText({ allowPunctuation: true }));
+v.parse(greeting, 'سلام، خوبی؟'); // 'سلام، خوبی؟'
+```
+
+Both options default to `false`. Enable them together for inputs such as `پلاک ۱۲، واحد ۳`.
+
+- `allowDigits` accepts Persian, Arabic and ASCII digits.
+- `allowPunctuation` accepts `،؛؟«»….,;:!?()-`.
+
+Latin letters, diacritics, tabs and line breaks fail even with both options enabled. This rule checks characters only.
+
 ### Options and errors
 
 - **Messages** default to Persian. Pass `{ locale: 'en' }` for English or `{ message: 'Check the number' }` for a custom message. In a pipeline, set type errors on the initial `v.string()`.

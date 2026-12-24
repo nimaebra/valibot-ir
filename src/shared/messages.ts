@@ -1,5 +1,6 @@
 const ERROR_MESSAGES = {
   fa: {
+    persianText: 'متن فارسی نامعتبر است',
     melliCode: 'کد ملی نامعتبر است',
     shenaseMelli: 'شناسه ملی نامعتبر است',
     passport: 'شماره گذرنامه نامعتبر است',
@@ -19,6 +20,7 @@ const ERROR_MESSAGES = {
     currencyMax: 'مبلغ بیشتر از حد مجاز است',
   },
   en: {
+    persianText: 'Invalid Persian text',
     melliCode: 'Invalid national code',
     shenaseMelli: 'Invalid legal person ID (Shenase Melli)',
     passport: 'Invalid passport number',
