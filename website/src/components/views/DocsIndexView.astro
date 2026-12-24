@@ -1,0 +1,112 @@
+---
+import { ArrowRightIcon } from 'lucide-react';
+import Layout from '@/layouts/Layout.astro';
+import { CodeBlock } from '@/components/shared/CodeBlock';
+import { groups, rules, slug, translator, type Language } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+}
+
+const { lang } = Astro.props;
+const t = translator(lang);
+const base = import.meta.env.BASE_URL;
+const home = base + (lang === 'fa' ? 'fa/' : '');
+const guide = home + 'docs/';
+
+const normalizationSnippet = `import * as v from 'valibot';
+import {
+  normalizeDigits,
+  normalizeText,
+  preprocessNumber,
+  toEnglishDigits,
+  verifyAndNormalize,
+  vMobile,
+} from 'valibot-ir';
+
+toEnglishDigits('۰۹۱۲۱۲۳۴۵۶۷'); // '09121234567'
+verifyAndNormalize('على ۱۲۳'); // 'علی 123'
+
+const phone = v.pipe(v.string(), normalizeDigits(), vMobile());
+const label = v.pipe(v.string(), normalizeText());
+const normalized = preprocessNumber(vMobile());`;
+---
+
+<Layout
+  lang={lang}
+  title={`${t('Documentation', 'مستندات')} · Valibot IR`}
+  description={t(
+    'Browse all nineteen Iranian validators for Valibot with live testers and copyable TypeScript examples.',
+    'فهرست کامل نوزده اعتبارسنج ایرانی برای Valibot به همراه آزمایشگر زنده و نمونه‌کد تایپ‌اسکریپت.',
+  )}
+  route="docs/"
+  active="docs"
+>
+  <div class="mx-auto flex w-full max-w-5xl flex-col gap-12 px-5 py-12 sm:px-6 sm:py-16">
+    <header class="flex max-w-2xl flex-col gap-3">
+      <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+        {t('Documentation', 'مستندات')}
+      </h1>
+      <p class="text-base text-muted-foreground">
+        {t(
+          'Choose a field to try its validator and copy a TypeScript example. Use the sample values when testing sensitive fields.',
+          'برای آزمایش هر اعتبارسنج و کپی کردن نمونه‌کد تایپ‌اسکریپت، فیلد موردنظر را انتخاب کنید. برای اطلاعات حساس از داده‌های نمونه استفاده کنید.',
+        )}
+      </p>
+    </header>
+
+    <div class="grid grid-cols-1 gap-x-12 gap-y-10 md:grid-cols-2">
+      {Object.entries(groups).map(([id, title]) => {
+        const items = rules.filter((r) => r.group === id);
+        if (!items.length) return null;
+        return (
+          <section class="flex flex-col">
+            <h2 class="pb-3 text-base font-semibold text-foreground">{t(...title)}</h2>
+            <ul class="flex flex-col divide-y border-t">
+              {items.map((rule) => (
+                <li>
+                  <a
+                    href={guide + slug(rule) + '/'}
+                    class="group flex items-center justify-between gap-4 py-3 text-sm transition-colors hover:text-primary"
+                  >
+                    <span class="font-medium text-foreground group-hover:text-primary">
+                      {t(...rule.title)}
+                    </span>
+                    <span class="flex items-center gap-2">
+                      <code dir="ltr" class="font-mono text-sm text-muted-foreground group-hover:text-primary">
+                        {rule.schema}
+                      </code>
+                      <ArrowRightIcon className="hover-nudge size-4 text-muted-foreground group-hover:text-primary rtl:rotate-180" />
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+
+    <section class="flex flex-col gap-5 border-t pt-12">
+      <div class="flex max-w-2xl flex-col gap-3">
+        <h2 class="text-2xl font-bold tracking-tight text-foreground">
+          {t('Working with Persian input', 'کار با ورودی فارسی')}
+        </h2>
+        <p class="text-base text-muted-foreground">
+          {t(
+            'Use strings to keep leading zeros. Convert Persian and Arabic digits with toEnglishDigits(value) or the normalizeDigits() pipeline action.',
+            'برای حفظ صفرهای اول از رشته استفاده کنید. برای تبدیل رقم‌های فارسی و عربی به انگلیسی از toEnglishDigits(value) یا در زنجیره از normalizeDigits() استفاده کنید.',
+          )}
+        </p>
+        <p class="text-base text-muted-foreground">
+          {t(
+            'To also convert Arabic kaf and yeh, use verifyAndNormalize(value) or normalizeText(). Wrap a schema in preprocessNumber(schema) to apply this conversion to string inputs before parsing. It does not cast strings to numbers.',
+            'برای تبدیل کاف و یای عربی به فارسی در کنار رقم‌ها، از verifyAndNormalize(value) یا normalizeText() استفاده کنید. با preprocessNumber(schema) همین تبدیل پیش از اعتبارسنجی روی رشته‌ها انجام می‌شود و نوع داده از رشته به عدد تغییر نمی‌کند.',
+          )}
+        </p>
+      </div>
+
+      <CodeBlock client:visible code={normalizationSnippet} filename="normalize.ts" lang={lang} />
+    </section>
+  </div>
+</Layout>

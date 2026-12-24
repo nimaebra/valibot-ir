@@ -4,6 +4,8 @@ coverage/
 *.tgz
 .DS_Store
 .env*
+website/dist/
+website/.astro/
 website/.pages-*/
 website/pages/
 website/rehearsal/

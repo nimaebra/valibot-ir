@@ -1,0 +1,125 @@
+---
+import { GlobeIcon, ArrowUpRightIcon } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
+import { MobileNavSheet } from './MobileNavSheet';
+import { translator, type Language } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+  base: string;
+  home: string;
+  guide: string;
+  alternate: string;
+  active: 'home' | 'docs' | 'playground' | 'builder';
+  repo: string;
+}
+
+const { lang, base, home, guide, alternate, active, repo } = Astro.props;
+const fa = lang === 'fa';
+const t = translator(lang);
+const playgroundUrl = home + 'playground/';
+const builderUrl = home + 'playground/form/';
+---
+
+<header id="site-header" class="site-header sticky top-0 z-40 h-16 w-full" data-scrolled="false">
+  <div class="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-6">
+    <div class="flex min-w-0 items-center gap-7">
+      <a
+        href={home}
+        dir="ltr"
+        class="inline-flex shrink-0 items-center gap-2.5 text-lg font-bold tracking-tight text-foreground"
+      >
+        <img src={base + 'mark.svg'} width="28" height="28" alt="" class="rounded-md" />
+        <span>Valibot IR</span>
+      </a>
+
+      <nav
+        aria-label={t('Primary navigation', 'ناوبری اصلی')}
+        class="hidden items-center gap-1 md:flex"
+      >
+        <a
+          href={guide}
+          aria-current={active === 'docs' ? 'page' : undefined}
+          class:list={[
+            'rounded-md px-3 py-1.5 text-sm font-medium transition-[background-color,color] duration-150',
+            active === 'docs'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          ]}
+        >
+          {t('Documentation', 'مستندات')}
+        </a>
+        <a
+          href={playgroundUrl}
+          aria-current={active === 'playground' ? 'page' : undefined}
+          class:list={[
+            'rounded-md px-3 py-1.5 text-sm font-medium transition-[background-color,color] duration-150',
+            active === 'playground'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          ]}
+        >
+          {t('Playground', 'آزمایشگاه')}
+        </a>
+        <a
+          href={builderUrl}
+          aria-current={active === 'builder' ? 'page' : undefined}
+          class:list={[
+            'rounded-md px-3 py-1.5 text-sm font-medium transition-[background-color,color] duration-150',
+            active === 'builder'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+          ]}
+        >
+          {t('Form builder', 'فرم‌ساز')}
+        </a>
+      </nav>
+    </div>
+
+    <div class="flex shrink-0 items-center gap-1.5">
+      <a
+        href={alternate}
+        hreflang={fa ? 'en' : 'fa'}
+        class="hidden h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground sm:inline-flex"
+      >
+        <GlobeIcon className="size-4" />
+        <span>{fa ? 'English' : 'فارسی'}</span>
+      </a>
+
+      <ThemeToggle client:load lang={lang} />
+
+      <a
+        href={repo}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hidden h-8 items-center gap-1 rounded-md px-2.5 text-sm font-medium text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground sm:inline-flex"
+      >
+        <span>GitHub</span>
+        <ArrowUpRightIcon className="size-3.5" />
+      </a>
+
+      <MobileNavSheet
+        client:load
+        lang={lang}
+        home={home}
+        guide={guide}
+        playgroundUrl={playgroundUrl}
+        builderUrl={builderUrl}
+        alternateUrl={alternate}
+        repoUrl={repo}
+        active={active}
+      />
+    </div>
+  </div>
+</header>
+
+<script>
+  const header = document.getElementById('site-header');
+  if (header) {
+    const sync = () => {
+      header.dataset.scrolled = window.scrollY > 12 ? 'true' : 'false';
+    };
+    sync();
+    window.addEventListener('scroll', sync, { passive: true });
+  }
+</script>

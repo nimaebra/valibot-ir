@@ -1,0 +1,53 @@
+---
+import { groups, rules, slug, translator, type Language } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+  guide: string;
+  activeSchema: string;
+}
+
+const { lang, guide, activeSchema } = Astro.props;
+const t = translator(lang);
+---
+
+<aside class="hidden w-60 shrink-0 lg:block">
+  <nav
+    aria-label={t('Validators', 'اعتبارسنج‌ها')}
+    class="sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col gap-5 overflow-y-auto pe-4 pb-8"
+  >
+    <a
+      href={guide}
+      class="text-sm font-semibold text-primary transition-opacity hover:opacity-80"
+    >
+      {t('All validators', 'همهٔ اعتبارسنج‌ها')}
+    </a>
+
+    {Object.entries(groups).map(([id, title]) => {
+      const items = rules.filter((r) => r.group === id);
+      if (!items.length) return null;
+      return (
+        <div class="flex flex-col gap-1">
+          <p class="px-2.5 pb-1 text-sm font-semibold text-foreground">{t(...title)}</p>
+          {items.map((rule) => {
+            const isCurrent = rule.schema === activeSchema;
+            return (
+              <a
+                href={guide + slug(rule) + '/'}
+                aria-current={isCurrent ? 'page' : undefined}
+                class:list={[
+                  'rounded-md px-2.5 py-1.5 text-sm transition-[background-color,color] duration-150',
+                  isCurrent
+                    ? 'bg-accent font-semibold text-accent-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                ]}
+              >
+                {t(...rule.title)}
+              </a>
+            );
+          })}
+        </div>
+      );
+    })}
+  </nav>
+</aside>

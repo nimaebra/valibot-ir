@@ -2,5 +2,6 @@ pnpm-lock.yaml
 dist/
 coverage/
 website/dist/
+website/.astro/
 website/pages/
 website/rehearsal/

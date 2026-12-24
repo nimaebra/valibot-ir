@@ -1,0 +1,61 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { ValidatorExplorer } from '@/components/playground/ValidatorExplorer';
+import { playgroundPath, translator, type Language, type Rule } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+  rule: Rule;
+}
+
+const { lang, rule } = Astro.props;
+const t = translator(lang);
+const base = import.meta.env.BASE_URL;
+const home = base + (lang === 'fa' ? 'fa/' : '');
+const route = playgroundPath(rule);
+---
+
+<Layout
+  lang={lang}
+  title={`${t('Playground', 'آزمایشگاه')} · ${t(...rule.title)} · Valibot IR`}
+  description={t(
+    'Configure Iranian validators interactively, test samples, and copy strict TypeScript schemas.',
+    'اعتبارسنج‌های ایرانی را به‌صورت تعاملی تنظیم کنید، نمونه‌ها را بیازمایید و کد تایپ‌اسکریپت را کپی کنید.',
+  )}
+  route={route}
+  active="playground"
+>
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-6 sm:py-12">
+    <div class="flex flex-col gap-5">
+      <div class="inline-flex w-fit items-center gap-1 rounded-lg border bg-muted p-1">
+        <a
+          href={home + 'playground/'}
+          aria-current="page"
+          class="rounded-md bg-card px-3.5 py-1.5 text-sm font-semibold text-foreground shadow-xs"
+        >
+          {t('Explorer', 'اعتبارسنج‌ها')}
+        </a>
+        <a
+          href={home + 'playground/form/'}
+          class="rounded-md px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          {t('Form builder', 'فرم‌ساز')}
+        </a>
+      </div>
+
+      <header class="flex max-w-2xl flex-col gap-2">
+        <h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          {t('Validator explorer', 'آزمایش اعتبارسنج‌ها')}
+        </h1>
+        <p class="text-base text-muted-foreground">
+          {t(
+            'Choose a validator, try a sample and copy the configured schema.',
+            'یک اعتبارسنج انتخاب کنید، ورودی را تغییر دهید و اسکیمای دلخواهتان را کپی کنید.',
+          )}
+        </p>
+      </header>
+    </div>
+
+    <ValidatorExplorer client:load schemaName={rule.schema} lang={lang} home={home} />
+  </div>
+</Layout>

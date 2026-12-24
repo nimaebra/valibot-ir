@@ -1,0 +1,72 @@
+---
+import { translator, type Language } from '@/lib/catalog';
+
+interface Props {
+  lang: Language;
+  base: string;
+  home: string;
+  version?: string;
+  repo: string;
+}
+
+const { lang, base, home, version, repo } = Astro.props;
+const t = translator(lang);
+---
+
+<footer class="mt-auto border-t bg-background">
+  <div class="mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div class="flex flex-wrap items-center gap-4">
+      <a
+        href={home}
+        dir="ltr"
+        class="inline-flex items-center gap-2 text-sm font-semibold text-foreground"
+      >
+        <img src={base + 'mark.svg'} width="22" height="22" alt="" class="rounded-sm" />
+        <span>Valibot IR</span>
+      </a>
+      {version && (
+        <a
+          dir="ltr"
+          href={`https://www.npmjs.com/package/valibot-ir/v/${version}`}
+          class="font-mono text-sm text-muted-foreground transition-colors hover:text-primary"
+        >v{version}</a>
+      )}
+      <span class="text-sm text-muted-foreground">
+        {t('Local Iranian validation for Valibot.', 'اعتبارسنجی محلی داده‌های ایرانی برای Valibot.')}
+      </span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+      <a href={home + 'docs/'} class="transition-colors hover:text-foreground">
+        {t('Docs', 'مستندات')}
+      </a>
+      <a href={home + 'playground/'} class="transition-colors hover:text-foreground">
+        {t('Playground', 'آزمایشگاه')}
+      </a>
+      <a
+        href={repo + '/blob/main/MIGRATION.md'}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-foreground"
+      >
+        {t('Migration', 'مهاجرت')}
+      </a>
+      <a
+        href={repo + '/blob/main/LICENSE'}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-foreground"
+      >
+        {t('MIT license', 'مجوز MIT')}
+      </a>
+      <a
+        href={repo}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="transition-colors hover:text-foreground"
+      >
+        GitHub
+      </a>
+    </div>
+  </div>
+</footer>
