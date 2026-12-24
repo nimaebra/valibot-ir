@@ -1,3 +1,6 @@
+import type { Rule } from './catalog.ts';
+import { slug } from './catalog.ts';
+import { overview, reference } from './reference.ts';
 const repo = 'https://github.com/nimaebra/valibot-ir';
 const paths = {
   arrow: 'M4 12h16m-7-7 7 7-7 7',
@@ -13,12 +16,20 @@ function icon(name: keyof typeof paths) {
   return `<svg class="${name}" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 }
 
-export function render(language: 'en' | 'fa', docs: boolean, script: string) {
+export function render(language: 'en' | 'fa', page: 'home' | 'index' | Rule, script: string) {
   const fa = language === 'fa';
   const t = (en: string, persian: string) => (fa ? persian : en);
   const home = fa ? '/fa/' : '/';
-  const guide = home + 'docs/mobile/';
-  const alternate = (fa ? '/' : '/fa/') + (docs ? 'docs/mobile/' : '');
+  const docs = page !== 'home';
+  const guide = home + 'docs/';
+  const route = typeof page === 'object' ? 'docs/' + slug(page) + '/' : docs ? 'docs/' : '';
+  const pageTitle =
+    typeof page === 'object'
+      ? t(...page.title)
+      : docs
+        ? t('Documentation', 'مستندات')
+        : t('Iranian validation', 'اعتبارسنجی داده‌های ایرانی');
+  const alternate = (fa ? '/' : '/fa/') + route;
   const brand = `<a class="brand" dir="ltr" href="${home}"><img width="34" height="34" src="/mark.svg" alt="">Valibot IR</a>`;
   const copy = (id: string) =>
     `<button data-copy="${id}" aria-label="${t('Copy code', 'کپی کد')}">${icon('copy')}<span role="status"></span></button>`;
@@ -41,7 +52,7 @@ export function render(language: 'en' | 'fa', docs: boolean, script: string) {
        : ''
    }
    <label class="toggle"><input id="normalize" type="checkbox" checked>${t('Convert digits to English', 'تبدیل رقم‌ها به انگلیسی')}</label>
-   ${docs ? `<div class="examples">${['09121234567', '+989121234567', '9121234567', '123'].map((n) => `<button dir="ltr" data-number="${n}">${n}</button>`).join('')}</div>` : `<a class="details" href="${guide}">${t('See formats and options', 'قالب‌ها و تنظیمات')}${icon('arrow')}</a>`}
+   ${docs ? `<div class="examples">${['09121234567', '+989121234567', '9121234567', '123'].map((n) => `<button dir="ltr" data-number="${n}">${n}</button>`).join('')}</div>` : `<a class="details" href="${guide}mobile/">${t('See formats and options', 'قالب‌ها و تنظیمات')}${icon('arrow')}</a>`}
   </div>
   <div class="code">
     <div class="file"><span dir="ltr">phone.ts</span>${copy('snippet')}</div>
@@ -69,8 +80,7 @@ npm pack</code></pre>${copy('install-code')}</div>
  <p>${t('From your project directory, replace the path with the archive you built.', 'در پوشهٔ پروژه، مسیر فایل بسته را جایگزین کنید.')}</p>
  <div class="command"><pre dir="ltr" tabindex="0"><code id="archive">npm install "valibot@^1.2.0" /path/to/valibot-ir-*.tgz</code></pre>${copy('archive')}</div>
  </section>`;
-  const reference = `<article>
- <a href="${home}" class="details">${t('Home', 'خانه')}</a>
+  const mobilePage = `
  <h1>${mobileTitle}</h1>
  <p>${t('Use <code>vMobile()</code> for a form field or <code>mobile()</code> inside a pipeline. Use a string to keep the leading zero.', 'برای فیلد فرم از <code>vMobile()</code> و در زنجیرهٔ اعتبارسنجی از <code>mobile()</code> استفاده کنید. برای حفظ صفر اول، شماره را به‌صورت رشته وارد کنید.')}</p>
  ${demo}
@@ -82,18 +92,18 @@ npm pack</code></pre>${copy('install-code')}</div>
  <tr><td><code>false</code></td><td><code>9121234567</code></td></tr>
  </tbody></table>
  <h2>${t('Parsed output', 'خروجی')}</h2>
- <p>${t('Validation preserves the input. Add <code>normalizeDigits()</code> to convert digits without changing the prefix. For a boolean result, use <code>isIranianMobile(value)</code>.', 'اعتبارسنجی ورودی را تغییر نمی‌دهد. برای تبدیل رقم‌ها بدون تغییر پیش‌شماره از <code>normalizeDigits()</code> استفاده کنید. تابع <code>isIranianMobile(value)</code> نتیجه را به‌صورت بولی برمی‌گرداند.')}</p></article>`;
+ <p>${t('Validation preserves the input. Add <code>normalizeDigits()</code> to convert digits without changing the prefix. For a boolean result, use <code>isIranianMobile(value)</code>.', 'اعتبارسنجی ورودی را تغییر نمی‌دهد. برای تبدیل رقم‌ها بدون تغییر پیش‌شماره از <code>normalizeDigits()</code> استفاده کنید. تابع <code>isIranianMobile(value)</code> نتیجه را به‌صورت بولی برمی‌گرداند.')}</p>`;
   return `<!doctype html>
 <html lang="${language}" dir="${fa ? 'rtl' : 'ltr'}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${docs ? mobileTitle : t('Iranian validation', 'اعتبارسنجی داده‌های ایرانی')} · Valibot IR</title>
+<title>${pageTitle} · Valibot IR</title>
 <link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/style.css"></head>
 <body><header><nav>${brand}
 <div class="links"><a href="${guide}" ${docs ? 'aria-current="page"' : ''}>${t('Documentation', 'مستندات')}</a>
 <a href="${home}#install">${t('Install', 'نصب')}</a></div>
 <a class="language" href="${alternate}" hreflang="${fa ? 'en' : 'fa'}">${icon('globe')}${fa ? 'English' : 'فارسی'}</a>
 <a class="git" href="${repo}">GitHub ${icon('external')}</a></nav></header>
-<main>${docs ? reference : intro + demo + install}</main>
+<main>${page === 'home' ? intro + demo + install : page === 'index' ? overview(t, guide) : reference(page, t, guide, copy('snippet'), mobilePage, language)}</main>
 <footer>${brand}<a href="${repo}/blob/main/LICENSE">${t('MIT license', 'مجوز MIT')}</a></footer>
 <script>${script}</script></body></html>`;
 }
