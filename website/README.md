@@ -19,3 +19,11 @@ Run `pnpm site:build`. The build compares the catalog to the runtime exports, ch
 5. Check the browser network panel while typing. The demo should send no requests.
 
 The self-hosted Manrope and Vazirmatn variable fonts come from Fontsource. Their SIL Open Font Licenses are in `fonts/`.
+
+## Validator explorer
+
+Open [Playground](http://127.0.0.1:4173/playground/) or [آزمایشگاه](http://127.0.0.1:4173/fa/playground/). Each reference links to its own explorer route. Changing the validator loads its default examples. Reset restores the options while keeping the current input.
+
+The explorer builds the live schema and copyable TypeScript from the same configuration. Test values are kept out of the generated schema and the URL. The site build type-checks a configured example for every available validator in both languages.
+
+Check a mobile number with and without digit conversion, test a mismatched pair of bill and payment IDs, and set a minimum amount above the maximum. Invalid limits should disable copying until corrected.

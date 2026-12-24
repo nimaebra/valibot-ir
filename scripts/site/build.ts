@@ -1,3 +1,5 @@
+import { configure, type Options } from './configuration.ts';
+import { playgroundPath } from './explorer.ts';
 import { mobileSnippet } from './snippets.ts';
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
@@ -36,6 +38,24 @@ try {
       options: ir.BaseOptions,
     ) => v.GenericSchema;
     for (const locale of languages) {
+      const settings: Options = { locale };
+      if (rule.schema === 'vMobile') settings.strictZero = false;
+      if (rule.schema === 'vPersianText') {
+        settings.allowDigits = true;
+        settings.allowPunctuation = true;
+      }
+      if (rule.group === 'amounts') {
+        settings.min = 0;
+        settings.max = 10000;
+      }
+      if (rule.schema === 'vCryptoAddress') settings.ticker = 'TRX';
+      const configured = configure(
+        rule.schema,
+        factory,
+        settings,
+        rule.group !== 'amounts' && rule.schema !== 'vBillPayment',
+      );
+      writeFileSync(examples + '/explore-' + slug(rule) + '-' + locale + '.mts', configured.source);
       const schema = factory({ locale });
       for (const valid of [true, false]) {
         const result = v.safeParse(schema, sample(rule, valid));
@@ -96,6 +116,16 @@ for (const page of ['home', 'index', ...rules] as const) {
     script = await bundle(`import { ${page.schema} } from './src/index.ts';
    import { mount } from './scripts/site/interactive.ts';
    mount(${page.schema}({locale:document.documentElement.lang}));`);
+  }
+  if (typeof page === 'object') {
+    const client = await bundle(`import { ${page.schema} } from './src/index.ts';
+      import {start} from './scripts/site/controls.ts';
+      start('${page.schema}',${page.schema});`);
+    for (const language of languages) {
+      const dir = out + (language === 'fa' ? '/fa/' : '/') + playgroundPath(page);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(dir + 'index.html', render(language, page, client, true));
+    }
   }
   for (const language of languages) {
     const dir = out + (language === 'fa' ? '/fa/' : '/') + route;
