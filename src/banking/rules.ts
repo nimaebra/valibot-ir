@@ -9,6 +9,31 @@ export type BankInfo = {
   formatted: string;
 } | null;
 
+/** Options for `maskCardNumber`. */
+export interface MaskCardOptions {
+  /** Mask character used for hidden digits (`'*'` by default). */
+  maskChar?: string;
+  /** Group separator between 4-character blocks (`'-'` by default). */
+  separator?: string;
+  /** Leading visible digits (`6` by default). */
+  visibleStart?: number;
+  /** Trailing visible digits (`4` by default). */
+  visibleEnd?: number;
+}
+
+/** Options for `formatSheba`. */
+export interface FormatShebaOptions {
+  /** Group separator between 4-character IBAN blocks (`' '` by default). */
+  separator?: string;
+}
+
+/** Options for `isSayadId`, `sayadId`, and `vSayadId`. */
+export interface SayadIdValidationOptions {
+  /** Allow spaces and hyphens between digits (`false` by default). */
+  allowSeparators?: boolean;
+}
+
+/** Look up bank metadata by the first six digits of a card number (BIN). */
 export function getBankInfo(cardNumber: string): BankInfo {
   const normalized = verifyAndNormalize(cardNumber).replace(/[-\s]/g, '');
 
@@ -19,7 +44,7 @@ export function getBankInfo(cardNumber: string): BankInfo {
     if (bank) {
       return {
         ...bank,
-        logo: BANKS_CDN + '/' + bank.logo,
+        logo: bank.logo ? BANKS_CDN + '/' + bank.logo : '',
         formatted: normalized.replace(/(\d{4})(?=\d)/g, '$1-'),
       };
     }
@@ -27,6 +52,7 @@ export function getBankInfo(cardNumber: string): BankInfo {
   return null;
 }
 
+/** Check a 16-digit Iranian bank card number using the Luhn checksum. */
 export function isCardNumber(code: string): boolean {
   const normalized = verifyAndNormalize(code).replace(/[-\s]/g, '');
   if (!/^\d{16}$/.test(normalized)) return false;
@@ -45,6 +71,31 @@ export function isCardNumber(code: string): boolean {
   return sum % 10 === 0;
 }
 
+/** Format a card number into 4-digit groups with the given separator (default `'-'`). */
+export function formatCardNumber(card: string, separator = '-'): string {
+  const normalized = verifyAndNormalize(card).replace(/[-\s]/g, '');
+  if (!/^\d+$/.test(normalized)) return normalized;
+  return normalized.replace(/(\d{4})(?=\d)/g, `$1${separator}`);
+}
+
+/** Mask middle digits of a card number and format it in 4-character groups. */
+export function maskCardNumber(
+  card: string,
+  { maskChar = '*', separator = '-', visibleStart = 6, visibleEnd = 4 }: MaskCardOptions = {},
+): string {
+  const normalized = verifyAndNormalize(card).replace(/[-\s]/g, '');
+  if (!/^\d+$/.test(normalized)) return normalized;
+  const start = Math.max(0, Math.min(visibleStart, normalized.length));
+  const end = Math.max(0, Math.min(visibleEnd, normalized.length - start));
+  const maskedLen = Math.max(0, normalized.length - start - end);
+  const masked =
+    normalized.slice(0, start) +
+    maskChar.repeat(maskedLen) +
+    (end > 0 ? normalized.slice(-end) : '');
+  return masked.replace(/(.{4})(?=.)/g, `$1${separator}`);
+}
+
+/** Check an Iranian Sheba (IBAN) using ISO 13616 mod-97 validation. */
 export function isSheba(code: string): boolean {
   const normalized = verifyAndNormalize(code);
   const iban = normalized.toUpperCase().replace(/[-\s]/g, '');
@@ -55,9 +106,17 @@ export function isSheba(code: string): boolean {
   return BigInt(iban.slice(4) + '1827' + iban.slice(2, 4)) % 97n === 1n;
 }
 
-function getBankFromSheba(sheba: string): BankInfo {
-  const normalizedSheba = sheba.toUpperCase();
-  if (normalizedSheba.length < 7) return null;
+/** Format an Iranian Sheba (IBAN) into 4-character uppercase groups. */
+export function formatSheba(sheba: string, { separator = ' ' }: FormatShebaOptions = {}): string {
+  const normalized = verifyAndNormalize(sheba).replace(/[-\s]/g, '').toUpperCase();
+  if (!normalized) return '';
+  return normalized.replace(/(.{4})(?=.)/g, `$1${separator}`);
+}
+
+/** Look up bank metadata from a full or partial Iranian Sheba (IBAN) string. */
+export function getBankFromSheba(sheba: string): BankInfo {
+  const normalizedSheba = verifyAndNormalize(sheba).replace(/[-\s]/g, '').toUpperCase();
+  if (!normalizedSheba.startsWith('IR') || normalizedSheba.length < 7) return null;
 
   const bankCode = normalizedSheba.substring(4, 7);
 
@@ -74,6 +133,7 @@ export type FinancialInfo = {
   bank: BankInfo;
 } | null;
 
+/** Detect whether an input is a card or Sheba and return validity and bank metadata. */
 export function getFinancialInfo(value: string): FinancialInfo {
   const normalized = verifyAndNormalize(value).replace(/[-\s]/g, '');
 
@@ -103,6 +163,21 @@ export function getFinancialInfo(value: string): FinancialInfo {
   return { type: 'unknown', value: normalized, isValid: false, bank: null };
 }
 
+/** Check whether an input is either a valid Iranian bank card or Sheba (IBAN). */
 export function isFinancialValue(value: string): boolean {
   return isCardNumber(value) || isSheba(value);
+}
+
+/**
+ * Check whether a string matches the 16-digit Iranian Sayad cheque ID format (format-only).
+ * Rejects all-identical digit strings.
+ */
+export function isSayadId(
+  code: string,
+  { allowSeparators = false }: SayadIdValidationOptions = {},
+): boolean {
+  const normalized = verifyAndNormalize(code);
+  const cleaned = allowSeparators ? normalized.replace(/[-\s]/g, '') : normalized;
+  if (!/^\d{16}$/.test(cleaned)) return false;
+  return !/^(\d)\1+$/.test(cleaned);
 }

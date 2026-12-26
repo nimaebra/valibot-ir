@@ -1,6 +1,6 @@
 {
   "name": "valibot-ir",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Iranian identifiers, banking, phone numbers, Jalali dates and metadata for Valibot",
   "license": "MIT",
   "repository": {
@@ -37,6 +37,106 @@
       "require": {
         "types": "./dist/index.d.cts",
         "default": "./dist/index.cjs"
+      }
+    },
+    "./shared": {
+      "import": {
+        "types": "./dist/shared.d.mts",
+        "default": "./dist/shared.mjs"
+      },
+      "require": {
+        "types": "./dist/shared.d.cts",
+        "default": "./dist/shared.cjs"
+      }
+    },
+    "./identity": {
+      "import": {
+        "types": "./dist/identity.d.mts",
+        "default": "./dist/identity.mjs"
+      },
+      "require": {
+        "types": "./dist/identity.d.cts",
+        "default": "./dist/identity.cjs"
+      }
+    },
+    "./contact": {
+      "import": {
+        "types": "./dist/contact.d.mts",
+        "default": "./dist/contact.mjs"
+      },
+      "require": {
+        "types": "./dist/contact.d.cts",
+        "default": "./dist/contact.cjs"
+      }
+    },
+    "./banking": {
+      "import": {
+        "types": "./dist/banking.d.mts",
+        "default": "./dist/banking.mjs"
+      },
+      "require": {
+        "types": "./dist/banking.d.cts",
+        "default": "./dist/banking.cjs"
+      }
+    },
+    "./billing": {
+      "import": {
+        "types": "./dist/billing.d.mts",
+        "default": "./dist/billing.mjs"
+      },
+      "require": {
+        "types": "./dist/billing.d.cts",
+        "default": "./dist/billing.cjs"
+      }
+    },
+    "./currency": {
+      "import": {
+        "types": "./dist/currency.d.mts",
+        "default": "./dist/currency.mjs"
+      },
+      "require": {
+        "types": "./dist/currency.d.cts",
+        "default": "./dist/currency.cjs"
+      }
+    },
+    "./date": {
+      "import": {
+        "types": "./dist/date.d.mts",
+        "default": "./dist/date.mjs"
+      },
+      "require": {
+        "types": "./dist/date.d.cts",
+        "default": "./dist/date.cjs"
+      }
+    },
+    "./vehicle": {
+      "import": {
+        "types": "./dist/vehicle.d.mts",
+        "default": "./dist/vehicle.mjs"
+      },
+      "require": {
+        "types": "./dist/vehicle.d.cts",
+        "default": "./dist/vehicle.cjs"
+      }
+    },
+    "./text": {
+      "import": {
+        "types": "./dist/text.d.mts",
+        "default": "./dist/text.mjs"
+      },
+      "require": {
+        "types": "./dist/text.d.cts",
+        "default": "./dist/text.cjs"
+      }
+    },
+    "./crypto": {
+      "import": {
+        "types": "./dist/crypto.d.mts",
+        "default": "./dist/crypto.mjs"
+      },
+      "require": {
+        "types": "./dist/crypto.d.cts",
+        "default": "./dist/crypto.cjs"
       }
     }
   },
@@ -78,15 +178,15 @@
     "jiti": "^2.7.0",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
-    "tsdown": "^0.23.11",
+    "tsdown": "^0.23.12",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "valibot": "^1.6.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@noble/hashes": "^1.8.2",
-    "@scure/base": "^1.2.6"
+    "@noble/hashes": "^2.5.1",
+    "@scure/base": "^2.5.1"
   },
   "publishConfig": {
     "access": "public"

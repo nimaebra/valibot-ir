@@ -1,6 +1,25 @@
 export type Language = 'en' | 'fa';
 export type Translation = [string, string];
 
+export type SubpathDomain =
+  | 'shared'
+  | 'identity'
+  | 'contact'
+  | 'banking'
+  | 'billing'
+  | 'currency'
+  | 'date'
+  | 'vehicle'
+  | 'text'
+  | 'crypto';
+
+export interface RuleOptionDoc {
+  name: string;
+  type: string;
+  defaultValue: string;
+  description: Translation;
+}
+
 export const groups = {
   identity: ['Identity', 'هویت'],
   contact: ['Contact and address', 'تماس و نشانی'],
@@ -15,17 +34,21 @@ export type GroupId = keyof typeof groups;
 
 export interface Rule {
   group: GroupId;
+  domain: SubpathDomain;
   schema: string;
   title: Translation;
   description: Translation;
   valid: string;
   invalid: string;
   helpers: string[];
+  options?: RuleOptionDoc[];
+  types?: string[];
 }
 
 export const rules: Rule[] = [
   {
     group: 'identity',
+    domain: 'identity',
     schema: 'vNationalCode',
     title: ['National code', 'کد ملی'],
     description: [
@@ -34,15 +57,17 @@ export const rules: Rule[] = [
     ],
     valid: '۱۲۳۴۵۶۷۸۹۱',
     invalid: '۱۲۳۴۵۶۷۸۹۲',
-    helpers: ['isNationalCode', 'isMelliCode'],
+    helpers: ['isNationalCode', 'isMelliCode', 'getNationalCodeInfo'],
+    types: ['NationalCodeInfo'],
   },
   {
     group: 'identity',
+    domain: 'identity',
     schema: 'vLegalEntityId',
     title: ['Legal entity ID', 'شناسهٔ ملی شخص حقوقی'],
     description: [
-      'Check the eleven-digit ID of a company or organization. The final digit must match the preceding ten. This does not confirm registration.',
-      'شناسهٔ ملی شرکت یا سازمان یازده رقم دارد. رقم آخر باید با ده رقم قبلی سازگار باشد. این بررسی ثبت شرکت را تأیید نمی‌کند.',
+      'Check the eleven-digit ID of a company or organization. Repeated digits and trivial zero prefixes fail. This does not confirm registration.',
+      'شناسهٔ ملی شرکت یا سازمان یازده رقم دارد. رقم‌های تکراری و پیشوندهای صفر نامعتبر پذیرفته نمی‌شوند. این بررسی ثبت شرکت را تأیید نمی‌کند.',
     ],
     valid: '10100448712',
     invalid: '10100448713',
@@ -50,6 +75,7 @@ export const rules: Rule[] = [
   },
   {
     group: 'identity',
+    domain: 'identity',
     schema: 'vPassport',
     title: ['Passport number', 'شماره گذرنامه'],
     description: [
@@ -62,42 +88,134 @@ export const rules: Rule[] = [
   },
   {
     group: 'contact',
+    domain: 'contact',
     schema: 'vMobile',
     title: ['Mobile number', 'شماره موبایل'],
     description: [
-      'Check a mobile number with a leading zero, an international prefix or neither.',
-      'شمارهٔ موبایل را با صفر اول، پیش‌شمارهٔ بین‌المللی یا بدون پیش‌شماره بررسی کنید.',
+      'Check a mobile number with a leading zero, an international prefix (+98 or 0098) or neither.',
+      'شمارهٔ موبایل را با صفر اول، پیش‌شمارهٔ بین‌المللی (+98 یا 0098) یا بدون پیش‌شماره بررسی کنید.',
     ],
     valid: '۰۹۱۲۱۲۳۴۵۶۷',
     invalid: '0912',
     helpers: ['isIranianMobile', 'getMobileOperator'],
+    options: [
+      {
+        name: 'strictZero',
+        type: "boolean | 'optional'",
+        defaultValue: "'optional'",
+        description: [
+          "Accept 09..., 9..., +989..., or 00989... ('optional'), require 09... (true), or require 10 digits (false).",
+          'در حالت optional پیش‌شماره‌های 0، +98 و 0098 یا بدون پیش‌شماره پذیرفته می‌شوند. مقدار true صفر اول را اجباری می‌کند و false دقیقاً ۱۰ رقم می‌خواهد.',
+        ],
+      },
+      {
+        name: 'allowSeparators',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Allow spaces and hyphens inside the number during validation.',
+          'اجازه می‌دهد فاصله و خط تیره در حین بررسی نادیده گرفته شوند.',
+        ],
+      },
+    ],
+    types: ['MobileOptions', 'MobileValidationOptions', 'OperatorInfo'],
   },
   {
     group: 'contact',
+    domain: 'contact',
     schema: 'vLandline',
     title: ['Landline', 'تلفن ثابت'],
     description: [
-      'Include the three-digit area code starting with zero, then eight digits. The area code must appear in the built-in list.',
-      'ابتدا کد سه‌رقمی شهر را با صفر و سپس شمارهٔ هشت‌رقمی را بنویسید. کد شهر باید در فهرست کتابخانه باشد.',
+      'Include the three-digit area code starting with zero, then eight digits. Enable allowInternational for +98 or 0098 prefixes.',
+      'ابتدا کد سه‌رقمی شهر را با صفر و سپس شمارهٔ هشت‌رقمی را بنویسید. برای پیش‌شمارهٔ +98 یا 0098 گزینهٔ allowInternational را فعال کنید.',
     ],
     valid: '02112345678',
     invalid: '0211234567',
     helpers: ['isLandline', 'getLandlineInfo'],
+    options: [
+      {
+        name: 'allowInternational',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Accept +98 and 0098 country prefixes in addition to a leading zero.',
+          'پیش‌شماره‌های +98 و 0098 را علاوه بر صفر اول می‌پذیرد.',
+        ],
+      },
+      {
+        name: 'allowSeparators',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Allow spaces and hyphens inside the number during validation.',
+          'اجازه می‌دهد فاصله و خط تیره در حین بررسی نادیده گرفته شوند.',
+        ],
+      },
+    ],
+    types: ['LandlineOptions', 'LandlineValidationOptions', 'LandlineInfo'],
   },
   {
     group: 'contact',
+    domain: 'contact',
     schema: 'vPostalCode',
     title: ['Postal code', 'کد پستی'],
     description: [
-      'Enter ten digits with a nonzero first digit. A valid format does not guarantee delivery to an address.',
-      'کد پستی باید ده رقم داشته باشد و با صفر شروع نشود. درست بودن قالب به معنی امکان تحویل مرسوله به آن نشانی نیست.',
+      'Enter ten digits with a nonzero first digit. Enable strict for Iran Post rules or allowHyphen for 5-5 formatting.',
+      'کد پستی باید ده رقم داشته باشد و با صفر شروع نشود. برای قواعد دقیق‌تر پست گزینهٔ strict و برای خط تیره allowHyphen را فعال کنید.',
     ],
     valid: '1111112345',
     invalid: '0111112345',
     helpers: ['isPostalCode', 'getPostalCodeInfo'],
+    options: [
+      {
+        name: 'strict',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Apply stricter Iran Post digit rules (rejects forbidden 0/2 positions, 4 identical leading digits, and 00000 suffix).',
+          'قواعد دقیق‌تر شرکت پست را اعمال می‌کند (حذف ارقام غیرمجاز، چهار رقم یکسان در ابتدا و پایان 00000).',
+        ],
+      },
+      {
+        name: 'allowHyphen',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Allow a single hyphen separating the two 5-digit halves (e.g. 12345-67890).',
+          'وجود یک خط تیره بین دو بخش ۵رقمی را مجاز می‌کند (مثل 12345-67890).',
+        ],
+      },
+    ],
+    types: ['PostalCodeOptions', 'PostalCodeValidationOptions', 'PostalCodeInfo'],
+  },
+  {
+    group: 'contact',
+    domain: 'contact',
+    schema: 'vTrackingCode',
+    title: ['Post tracking code', 'کد رهگیری پستی'],
+    description: [
+      'Check the 24-digit Iran Post barcode format. Repeated digits fail. This checks format only and does not confirm shipment status.',
+      'قالب ۲۴رقمی بارکد رهگیری شرکت پست را بررسی می‌کند. رقم‌های تکراری رد می‌شوند. این قاعده فقط قالب را می‌سنجد و وضعیت مرسوله را استعلام نمی‌کند.',
+    ],
+    valid: '123456789012345678901234',
+    invalid: '12345678901234567890123',
+    helpers: ['isTrackingCode'],
+    options: [
+      {
+        name: 'allowSeparators',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Allow spaces and hyphens between digits during validation.',
+          'اجازه می‌دهد فاصله و خط تیره بین ارقام نادیده گرفته شوند.',
+        ],
+      },
+    ],
+    types: ['TrackingCodeOptions', 'TrackingCodeValidationOptions'],
   },
   {
     group: 'banking',
+    domain: 'banking',
     schema: 'vCardNumber',
     title: ['Bank card', 'شماره کارت'],
     description: [
@@ -106,10 +224,12 @@ export const rules: Rule[] = [
     ],
     valid: '6274-1219-4006-7465',
     invalid: '6274-1219-4006-7466',
-    helpers: ['isCardNumber', 'getBankInfo'],
+    helpers: ['isCardNumber', 'getBankInfo', 'formatCardNumber', 'maskCardNumber'],
+    types: ['BankInfo', 'MaskCardOptions'],
   },
   {
     group: 'banking',
+    domain: 'banking',
     schema: 'vSheba',
     title: ['Sheba (IBAN)', 'شماره شبا'],
     description: [
@@ -118,10 +238,12 @@ export const rules: Rule[] = [
     ],
     valid: 'IR380570036181016016016101',
     invalid: 'IR380570036181016016016102',
-    helpers: ['isSheba', 'getFinancialInfo'],
+    helpers: ['isSheba', 'getBankFromSheba', 'formatSheba', 'getFinancialInfo'],
+    types: ['BankInfo', 'FormatShebaOptions'],
   },
   {
     group: 'banking',
+    domain: 'banking',
     schema: 'vFinancial',
     title: ['Card or Sheba', 'کارت یا شبا'],
     description: [
@@ -131,9 +253,36 @@ export const rules: Rule[] = [
     valid: '6274121940067465',
     invalid: 'IR1234',
     helpers: ['isFinancialValue', 'getFinancialInfo'],
+    types: ['FinancialInfo'],
+  },
+  {
+    group: 'banking',
+    domain: 'banking',
+    schema: 'vSayadId',
+    title: ['Sayad cheque ID', 'شناسه صیاد چک'],
+    description: [
+      'Check the 16-digit Iranian Sayad cheque identifier format. Repeated digits fail. This checks format only and does not verify cheque registration.',
+      'قالب ۱۶رقمی شناسهٔ صیاد چک را بررسی می‌کند. رقم‌های تکراری رد می‌شوند. این قاعده فقط قالب را می‌سنجد و ثبت چک را استعلام نمی‌کند.',
+    ],
+    valid: '1234567890123456',
+    invalid: '1111111111111111',
+    helpers: ['isSayadId'],
+    options: [
+      {
+        name: 'allowSeparators',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Allow spaces and hyphens between digits during validation.',
+          'اجازه می‌دهد فاصله و خط تیره بین ارقام نادیده گرفته شوند.',
+        ],
+      },
+    ],
+    types: ['SayadIdOptions', 'SayadIdValidationOptions'],
   },
   {
     group: 'billing',
+    domain: 'billing',
     schema: 'vBillId',
     title: ['Bill ID', 'شناسه قبض'],
     description: [
@@ -143,9 +292,11 @@ export const rules: Rule[] = [
     valid: '7069335002224',
     invalid: '7069335002225',
     helpers: ['isBillIdValid', 'getBillInfo'],
+    types: ['BillInfo'],
   },
   {
     group: 'billing',
+    domain: 'billing',
     schema: 'vPaymentId',
     title: ['Payment ID', 'شناسه پرداخت'],
     description: [
@@ -158,6 +309,7 @@ export const rules: Rule[] = [
   },
   {
     group: 'billing',
+    domain: 'billing',
     schema: 'vBillPayment',
     title: ['Bill and payment IDs', 'تطبیق قبض و پرداخت'],
     description: [
@@ -167,9 +319,11 @@ export const rules: Rule[] = [
     valid: '139540469',
     invalid: '139540468',
     helpers: ['isPaymentIdValid', 'getBillInfo'],
+    types: ['BillInfo'],
   },
   {
     group: 'amounts',
+    domain: 'currency',
     schema: 'vToman',
     title: ['Toman', 'تومان'],
     description: [
@@ -178,10 +332,32 @@ export const rules: Rule[] = [
     ],
     valid: '۲٬۵۰۰',
     invalid: '-1',
-    helpers: ['transformToCurrency', 'numberToText'],
+    helpers: ['transformToCurrency', 'numberToText', 'tomanToRial', 'rialToToman'],
+    options: [
+      {
+        name: 'min',
+        type: 'number',
+        defaultValue: '0',
+        description: [
+          'Inclusive minimum amount within safe integer range.',
+          'حداقل مبلغ مجاز (شامل خود مقدار) در محدودهٔ اعداد امن.',
+        ],
+      },
+      {
+        name: 'max',
+        type: 'number',
+        defaultValue: 'Number.MAX_SAFE_INTEGER',
+        description: [
+          'Inclusive maximum amount within safe integer range.',
+          'حداکثر مبلغ مجاز (شامل خود مقدار) در محدودهٔ اعداد امن.',
+        ],
+      },
+    ],
+    types: ['CurrencyOptions', 'FormatCurrencyOptions'],
   },
   {
     group: 'amounts',
+    domain: 'currency',
     schema: 'vRial',
     title: ['Rial', 'ریال'],
     description: [
@@ -191,9 +367,31 @@ export const rules: Rule[] = [
     valid: 'دو هزار و پانصد',
     invalid: '-10',
     helpers: ['transformToCurrency', 'formatCurrency'],
+    options: [
+      {
+        name: 'min',
+        type: 'number',
+        defaultValue: '0',
+        description: [
+          'Inclusive minimum amount within safe integer range.',
+          'حداقل مبلغ مجاز (شامل خود مقدار) در محدودهٔ اعداد امن.',
+        ],
+      },
+      {
+        name: 'max',
+        type: 'number',
+        defaultValue: 'Number.MAX_SAFE_INTEGER',
+        description: [
+          'Inclusive maximum amount within safe integer range.',
+          'حداکثر مبلغ مجاز (شامل خود مقدار) در محدودهٔ اعداد امن.',
+        ],
+      },
+    ],
+    types: ['CurrencyOptions', 'FormatCurrencyOptions'],
   },
   {
     group: 'amounts',
+    domain: 'currency',
     schema: 'vCurrencyRich',
     title: ['Formatted amount', 'مبلغ به عدد و حروف'],
     description: [
@@ -203,21 +401,78 @@ export const rules: Rule[] = [
     valid: '۲٫۵ میلیون',
     invalid: 'abc',
     helpers: ['formatCurrency', 'numberToText'],
+    options: [
+      {
+        name: 'min',
+        type: 'number',
+        defaultValue: 'Number.MIN_SAFE_INTEGER',
+        description: [
+          'Inclusive minimum amount (negatives allowed by default).',
+          'حداقل مبلغ مجاز (اعداد منفی به‌طور پیش‌فرض پذیرفته می‌شوند).',
+        ],
+      },
+      {
+        name: 'max',
+        type: 'number',
+        defaultValue: 'Number.MAX_SAFE_INTEGER',
+        description: [
+          'Inclusive maximum amount within safe integer range.',
+          'حداکثر مبلغ مجاز در محدودهٔ اعداد امن.',
+        ],
+      },
+    ],
+    types: ['CurrencyOptions', 'CurrencyInfo'],
   },
   {
     group: 'other',
+    domain: 'date',
     schema: 'vJalaliDate',
     title: ['Jalali date', 'تاریخ شمسی'],
     description: [
-      'Use a four-digit year and one or two digits for month and day. Repeat the same separator (slash, dot or hyphen). Leap years use an approximate 33-year cycle.',
-      'سال را چهاررقمی و ماه و روز را یک یا دورقمی بنویسید. هر دو جداکننده باید یکسان باشند. می‌توانید از ممیز، نقطه یا خط تیره استفاده کنید. محاسبهٔ کبیسه بر پایهٔ چرخهٔ تقریبی ۳۳ساله است.',
+      'Use a four-digit year (1–3177) and consistent slash, dot, or hyphen separators. Leap years use the exact Borkowski algorithm with optional min/max bounds and Gregorian conversion helpers.',
+      'سال را چهاررقمی (۱ تا ۳۱۷۷) و جداکننده‌ها را یکسان بنویسید (ممیز، نقطه یا خط تیره). محاسبهٔ کبیسه با الگوریتم دقیق بورکوفسکی انجام می‌شود و از بازهٔ min/max و تبدیل به میلادی پشتیبانی می‌کند.',
     ],
     valid: '۱۴۰۳/۱۲/۳۰',
     invalid: '۱۴۰۳/۰۷/۳۱',
-    helpers: ['isJalaliDate', 'getJalaliDateInfo'],
+    helpers: [
+      'isJalaliDate',
+      'isJalaliLeapYear',
+      'getJalaliDateInfo',
+      'jalaliToGregorian',
+      'gregorianToJalali',
+      'toGregorianDate',
+    ],
+    options: [
+      {
+        name: 'min',
+        type: 'string',
+        defaultValue: 'undefined',
+        description: [
+          'Inclusive minimum Jalali date string (e.g. "1400/01/01").',
+          'حداقل تاریخ شمسی مجاز به‌صورت شامل (مثلاً "1400/01/01").',
+        ],
+      },
+      {
+        name: 'max',
+        type: 'string',
+        defaultValue: 'undefined',
+        description: [
+          'Inclusive maximum Jalali date string (e.g. "1410/12/29").',
+          'حداکثر تاریخ شمسی مجاز به‌صورت شامل (مثلاً "1410/12/29").',
+        ],
+      },
+    ],
+    types: [
+      'JalaliDateOptions',
+      'JalaliDateValidationOptions',
+      'JalaliDateInfo',
+      'JalaliDateParts',
+      'GregorianDate',
+    ],
   },
   {
     group: 'other',
+    domain: 'vehicle',
     schema: 'vPlateNumber',
     title: ['Vehicle plate', 'پلاک خودرو'],
     description: [
@@ -227,9 +482,25 @@ export const rules: Rule[] = [
     valid: '12ب345-11',
     invalid: '12ب34-11',
     helpers: ['isPlateNumber', 'getPlateInfo'],
+    types: ['PlateInfo'],
   },
   {
     group: 'other',
+    domain: 'vehicle',
+    schema: 'vMotorcyclePlate',
+    title: ['Motorcycle plate', 'پلاک موتورسیکلت'],
+    description: [
+      'Enter a 3-digit city code followed by a 5-digit serial number. Spaces and hyphens are optional. Validated against built-in Iranian city-code ranges.',
+      'کد سه‌رقمی شهر و سپس سریال پنج‌رقمی را وارد کنید. فاصله و خط تیره اختیاری‌اند و کد شهر با جدول داخلی تطبیق داده می‌شود.',
+    ],
+    valid: '123-45678',
+    invalid: '123-00000',
+    helpers: ['isMotorcyclePlate', 'getMotorcyclePlateInfo'],
+    types: ['MotorcyclePlateInfo'],
+  },
+  {
+    group: 'other',
+    domain: 'text',
     schema: 'vPersianText',
     title: ['Persian text', 'متن فارسی'],
     description: [
@@ -239,9 +510,31 @@ export const rules: Rule[] = [
     valid: 'محمد‌رضا',
     invalid: 'Hello دنیا',
     helpers: ['isPersianText', 'normalizeText', 'verifyAndNormalize'],
+    options: [
+      {
+        name: 'allowDigits',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Accept Persian, Arabic-Indic, and ASCII digits.',
+          'پذیرش ارقام فارسی، عربی و انگلیسی.',
+        ],
+      },
+      {
+        name: 'allowPunctuation',
+        type: 'boolean',
+        defaultValue: 'false',
+        description: [
+          'Accept common Persian and Latin punctuation (،؛؟«»….,;:!?()-).',
+          'پذیرش نشانه‌های نگارشی رایج فارسی و انگلیسی.',
+        ],
+      },
+    ],
+    types: ['PersianTextOptions', 'PersianTextValidationOptions'],
   },
   {
     group: 'wallet',
+    domain: 'crypto',
     schema: 'vCryptoAddress',
     title: ['Wallet address', 'نشانی کیف پول'],
     description: [
@@ -251,6 +544,18 @@ export const rules: Rule[] = [
     valid: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
     invalid: 'TR7NHqje',
     helpers: ['isCryptoAddress', 'getCryptoInfo'],
+    options: [
+      {
+        name: 'ticker',
+        type: "'BTC' | 'ETH' | 'TRX'",
+        defaultValue: 'undefined',
+        description: [
+          'Restrict validation to a single mainnet. Omit to accept any of the three.',
+          'اعتبارسنجی را به یک شبکه محدود می‌کند. بدون این گزینه هر سه شبکه مجازند.',
+        ],
+      },
+    ],
+    types: ['CryptoOptions', 'CryptoInfo'],
   },
 ];
 

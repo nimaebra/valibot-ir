@@ -25,7 +25,15 @@ import {
   parseSettings,
   type RuleSettingsState,
 } from './OptionControls';
-import { groups, playgroundPath, ruleBySchema, rules, slug, type Language } from '@/lib/catalog';
+import {
+  action,
+  groups,
+  playgroundPath,
+  ruleBySchema,
+  rules,
+  slug,
+  type Language,
+} from '@/lib/catalog';
 import { configure, type Factory } from '@/lib/configuration';
 import { runLookup } from '@/lib/lookup';
 
@@ -62,7 +70,15 @@ export function ValidatorExplorer({ schemaName, lang, home }: ValidatorExplorerP
     }
 
     const factory = ir[schemaName as keyof typeof ir] as Factory;
-    const configured = configure(schemaName, factory, parsed.options, parsed.normalize);
+    const actionName = action(rule);
+    const actionPair =
+      !isPair && actionName in ir
+        ? {
+            name: actionName,
+            factory: ir[actionName as keyof typeof ir] as (options: ir.BaseOptions) => unknown,
+          }
+        : undefined;
+    const configured = configure(schemaName, factory, parsed.options, parsed.normalize, actionPair);
     const input = isPair ? { billId, paymentId: value } : value;
     const res = v.safeParse(configured.schema, input);
     const issue = res.issues?.[0];

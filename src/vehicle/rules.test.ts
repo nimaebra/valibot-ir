@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { isPlateNumber, getPlateInfo } from './rules.ts';
+import * as v from 'valibot';
+import { isPlateNumber, getPlateInfo, isMotorcyclePlate, getMotorcyclePlateInfo } from './rules.ts';
+import { motorcyclePlate, vMotorcyclePlate } from './actions.ts';
 
 describe('Vehicle Validations', () => {
   it('should validate Plate Number correctly', () => {
@@ -17,6 +19,27 @@ describe('Vehicle Validations', () => {
     const infoFarsi = getPlateInfo('۶۴م۳۲۲-۲۳');
     expect(infoFarsi?.province).toBe('اصفهان');
     expect(infoFarsi?.city).toBe('نایین');
+  });
+
+  it('should validate and inspect motorcycle plates', () => {
+    expect(isMotorcyclePlate('123-45678')).toBe(true);
+    expect(isMotorcyclePlate('۱۲۳ ۴۵۶۷۸')).toBe(true);
+    expect(isMotorcyclePlate('12345678')).toBe(true);
+    expect(isMotorcyclePlate('012-45678')).toBe(false);
+    expect(isMotorcyclePlate('123-00000')).toBe(false);
+    expect(isMotorcyclePlate('999-45678')).toBe(false);
+
+    expect(getMotorcyclePlateInfo('۱۲۳ ۴۵۶۷۸')).toEqual({
+      province: 'تهران',
+      city: 'تهران',
+      cityCode: '123',
+      serial: '45678',
+      formatted: '123-45678',
+      isValid: true,
+    });
+    expect(getMotorcyclePlateInfo('615-12345')?.province).toBe('اصفهان');
+    expect(v.parse(vMotorcyclePlate(), '123-45678')).toBe('123-45678');
+    expect(v.parse(v.pipe(v.string(), motorcyclePlate()), '۱۲۳ ۴۵۶۷۸')).toBe('۱۲۳ ۴۵۶۷۸');
   });
 });
 

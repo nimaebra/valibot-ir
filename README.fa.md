@@ -49,9 +49,9 @@ getBankInfo('603799')?.name; // 'Melli'
 
 ## چرا valibot-ir؟
 
-- **نوزده اعتبارسنج در هفت حوزه**: هویت، تماس و نشانی، بانک، قبض و پرداخت، مبلغ، تاریخ و خودرو و متن فارسی، و کیف پول رمزارز.
-- **رابط‌های متنوع**: هر قاعده هم به‌صورت اسکیما (`vMobile`)، هم قاعدهٔ زنجیره (`mobile`) و هم تابع مستقل بولی (`isIranianMobile`) در دسترس است و در کنار آن‌ها توابع اطلاعات تکمیلی (`getMobileOperator`) قرار دارند.
-- **پشتیبانی از tree-shaking و دو قالب ESM/CJS**: با `sideEffects: false` و تعریف نوع دقیق تایپ‌اسکریپت منتشر می‌شود. وارد کردن `nationalCode` جدول‌های بانکی یا توابع رمزارز را به خروجی نهایی اضافه نمی‌کند.
+- **۲۲ اعتبارسنج در هفت حوزه**: هویت، تماس و نشانی، بانک، قبض و پرداخت، مبلغ، تاریخ و خودرو و متن فارسی، و کیف پول رمزارز.
+- **رابط‌های متنوع**: هر قاعده هم به‌صورت اسکیما (`vMobile`)، هم قاعدهٔ زنجیره (`mobile`) و هم تابع مستقل بولی (`isIranianMobile`) در دسترس است و در کنار آن‌ها توابع اطلاعات تکمیلی (`getMobileOperator`, `getNationalCodeInfo`) قرار دارند.
+- **پشتیبانی از tree-shaking، دو قالب ESM/CJS و ورود ماژولی**: با `sideEffects: false`، تعریف نوع دقیق تایپ‌اسکریپت و مسیرهای ماژولی جداگانه (`valibot-ir/identity`، `valibot-ir/banking` و...) منتشر می‌شود. وارد کردن `nationalCode` جدول‌های بانکی یا توابع رمزارز را به خروجی نهایی اضافه نمی‌کند.
 - **حفظ ورودی اصلی به‌طور پیش‌فرض**: اگر تبدیل را فعال نکنید، مقدار ورودی با همان رقم‌های فارسی یا عربی برگردانده می‌شود.
 - **کاملاً محلی و دوزبانه**: بدون فراخوانی شبکه یا دریافت لوگو، با پیام‌های خطای فارسی (پیش‌فرض) و انگلیسی.
 
@@ -155,15 +155,24 @@ isNationalCode('1234567891'); // true
 
 اعتبارسنجی فقط در هنگام بررسی رقم‌ها را به انگلیسی تبدیل می‌کند تا رقم کنترلی و الگو سنجیده شوند. برای تغییر دادن خروجی از یکی از ابزارهای زیر کمک بگیرید:
 
-| تابع                        | نوع          | تبدیل رقم‌ها | تبدیل «ك» و «ي» عربی | کاربرد                                              |
-| --------------------------- | ------------ | ------------ | -------------------- | --------------------------------------------------- |
-| `normalizeDigits()`         | قاعدهٔ زنجیره | بله          | خیر                  | تبدیل رقم‌های فارسی و عربی به انگلیسی درون `v.pipe` |
-| `normalizeText()`           | قاعدهٔ زنجیره | بله          | بله                  | یکسان‌سازی رقم‌ها و کاف و یای عربی درون `v.pipe`    |
-| `preprocessNumber(schema)`  | پوشش اسکیما  | بله          | بله                  | یکسان‌سازی رشته‌ها پیش از اعتبارسنجی اسکیما         |
-| `toEnglishDigits(value)`    | تابع مستقل   | بله          | خیر                  | تبدیل رقم‌ها خارج از Valibot                        |
-| `verifyAndNormalize(value)` | تابع مستقل   | بله          | بله                  | یکسان‌سازی رقم‌ها و کاف و یا خارج از Valibot        |
+| تابع                        | نوع          | تبدیل رقم‌ها | تبدیل «ك» و «ي» عربی | کاربرد                                                    |
+| --------------------------- | ------------ | ------------ | -------------------- | --------------------------------------------------------- |
+| `normalizeDigits()`         | قاعدهٔ زنجیره | بله          | خیر                  | تبدیل رقم‌های فارسی و عربی به انگلیسی درون `v.pipe`       |
+| `persianDigits()`           | قاعدهٔ زنجیره | به فارسی     | خیر                  | تبدیل رقم‌های انگلیسی و عربی به فارسی درون `v.pipe`       |
+| `normalizeText()`           | قاعدهٔ زنجیره | بله          | بله                  | یکسان‌سازی رقم‌ها و کاف و یای عربی درون `v.pipe`          |
+| `normalizePersianText()`    | قاعدهٔ زنجیره | بله          | بله                  | پاک‌سازی کامل (اعراب، کشیده، نیم‌فاصله و فاصله) در زنجیره |
+| `normalizeInput(schema)`    | پوشش اسکیما  | بله          | بله                  | یکسان‌سازی رشته‌ها پیش از اعتبارسنجی اسکیما               |
+| `preprocessNumber(schema)`  | منسوخ‌شده    | بله          | بله                  | نام مستعار `normalizeInput` برای سازگاری با نسخه‌های قبل  |
+| `toEnglishDigits(value)`    | تابع مستقل   | بله          | خیر                  | تبدیل رقم‌ها به انگلیسی خارج از Valibot                   |
+| `toPersianDigits(value)`    | تابع مستقل   | به فارسی     | خیر                  | تبدیل رقم‌ها به فارسی خارج از Valibot                     |
+| `verifyAndNormalize(value)` | تابع مستقل   | بله          | بله                  | یکسان‌سازی رقم‌ها و کاف و یا خارج از Valibot              |
+| `normalizePersian(value)`   | تابع مستقل   | بله          | بله                  | پاک‌سازی کامل متن فارسی خارج از Valibot                   |
 
-تابع `preprocessNumber(schema)` مقادیر غیررشته‌ای را دست‌نخورده عبور می‌دهد و نوع رشته را به عدد تبدیل نمی‌کند.
+تابع `normalizeInput(schema)` (و نام مستعار `preprocessNumber`) مقادیر غیررشته‌ای را دست‌نخورده عبور می‌دهد و نوع رشته را به عدد تبدیل نمی‌کند.
+
+### ورود ماژولی بر اساس حوزه (Subpath imports)
+
+می‌توانید فقط حوزهٔ موردنیاز را وارد کنید: `valibot-ir/shared`، `valibot-ir/identity`، `valibot-ir/contact`، `valibot-ir/banking`، `valibot-ir/billing`، `valibot-ir/currency`، `valibot-ir/date`، `valibot-ir/vehicle`، `valibot-ir/text` و `valibot-ir/crypto`.
 
 ## فهرست اعتبارسنج‌ها
 
@@ -171,27 +180,29 @@ isNationalCode('1234567891'); // true
 
 ### هویت
 
-| اعتبارسنج                                                                             | اسکیما           | قاعده           | تابع مستقل                      | اطلاعات تکمیلی | نمونه           |
-| ------------------------------------------------------------------------------------- | ---------------- | --------------- | ------------------------------- | -------------- | --------------- |
-| [کد ملی](https://nimaebra.github.io/valibot-ir/fa/docs/national-code/)                | `vNationalCode`  | `nationalCode`  | `isNationalCode`, `isMelliCode` | —              | `'۱۲۳۴۵۶۷۸۹۱'`  |
-| [شناسهٔ ملی شخص حقوقی](https://nimaebra.github.io/valibot-ir/fa/docs/legal-entity-id/) | `vLegalEntityId` | `legalEntityId` | `isShenaseMelli`                | —              | `'10100448712'` |
-| [شماره گذرنامه](https://nimaebra.github.io/valibot-ir/fa/docs/passport/)              | `vPassport`      | `passport`      | `isPassport`                    | —              | `'A12345678'`   |
+| اعتبارسنج                                                                             | اسکیما           | قاعده           | تابع مستقل                      | اطلاعات تکمیلی        | نمونه           |
+| ------------------------------------------------------------------------------------- | ---------------- | --------------- | ------------------------------- | --------------------- | --------------- |
+| [کد ملی](https://nimaebra.github.io/valibot-ir/fa/docs/national-code/)                | `vNationalCode`  | `nationalCode`  | `isNationalCode`, `isMelliCode` | `getNationalCodeInfo` | `'۱۲۳۴۵۶۷۸۹۱'`  |
+| [شناسهٔ ملی شخص حقوقی](https://nimaebra.github.io/valibot-ir/fa/docs/legal-entity-id/) | `vLegalEntityId` | `legalEntityId` | `isShenaseMelli`                | —                     | `'10100448712'` |
+| [شماره گذرنامه](https://nimaebra.github.io/valibot-ir/fa/docs/passport/)              | `vPassport`      | `passport`      | `isPassport`                    | —                     | `'A12345678'`   |
 
 ### تماس و نشانی
 
-| اعتبارسنج                                                             | اسکیما        | قاعده        | تابع مستقل        | اطلاعات تکمیلی      | نمونه           |
-| --------------------------------------------------------------------- | ------------- | ------------ | ----------------- | ------------------- | --------------- |
-| [شماره موبایل](https://nimaebra.github.io/valibot-ir/fa/docs/mobile/) | `vMobile`     | `mobile`     | `isIranianMobile` | `getMobileOperator` | `'۰۹۱۲۱۲۳۴۵۶۷'` |
-| [تلفن ثابت](https://nimaebra.github.io/valibot-ir/fa/docs/landline/)  | `vLandline`   | `landline`   | `isLandline`      | `getLandlineInfo`   | `'02112345678'` |
-| [کد پستی](https://nimaebra.github.io/valibot-ir/fa/docs/postal-code/) | `vPostalCode` | `postalCode` | `isPostalCode`    | `getPostalCodeInfo` | `'1111112345'`  |
+| اعتبارسنج                                                                      | اسکیما          | قاعده          | تابع مستقل        | اطلاعات تکمیلی      | نمونه                        |
+| ------------------------------------------------------------------------------ | --------------- | -------------- | ----------------- | ------------------- | ---------------------------- |
+| [شماره موبایل](https://nimaebra.github.io/valibot-ir/fa/docs/mobile/)          | `vMobile`       | `mobile`       | `isIranianMobile` | `getMobileOperator` | `'۰۹۱۲۱۲۳۴۵۶۷'`              |
+| [تلفن ثابت](https://nimaebra.github.io/valibot-ir/fa/docs/landline/)           | `vLandline`     | `landline`     | `isLandline`      | `getLandlineInfo`   | `'02112345678'`              |
+| [کد پستی](https://nimaebra.github.io/valibot-ir/fa/docs/postal-code/)          | `vPostalCode`   | `postalCode`   | `isPostalCode`    | `getPostalCodeInfo` | `'1111112345'`               |
+| [کد رهگیری پستی](https://nimaebra.github.io/valibot-ir/fa/docs/tracking-code/) | `vTrackingCode` | `trackingCode` | `isTrackingCode`  | —                   | `'123456789012345678901234'` |
 
 ### بانک
 
-| اعتبارسنج                                                                | اسکیما        | قاعده        | تابع مستقل         | اطلاعات تکمیلی     | نمونه                          |
-| ------------------------------------------------------------------------ | ------------- | ------------ | ------------------ | ------------------ | ------------------------------ |
-| [شماره کارت](https://nimaebra.github.io/valibot-ir/fa/docs/card-number/) | `vCardNumber` | `cardNumber` | `isCardNumber`     | `getBankInfo`      | `'6274-1219-4006-7465'`        |
-| [شماره شبا](https://nimaebra.github.io/valibot-ir/fa/docs/sheba/)        | `vSheba`      | `sheba`      | `isSheba`          | `getFinancialInfo` | `'IR380570036181016016016101'` |
-| [کارت یا شبا](https://nimaebra.github.io/valibot-ir/fa/docs/financial/)  | `vFinancial`  | `financial`  | `isFinancialValue` | `getFinancialInfo` | `'6274121940067465'`           |
+| اعتبارسنج                                                                | اسکیما        | قاعده        | تابع مستقل         | اطلاعات تکمیلی                                        | نمونه                          |
+| ------------------------------------------------------------------------ | ------------- | ------------ | ------------------ | ----------------------------------------------------- | ------------------------------ |
+| [شماره کارت](https://nimaebra.github.io/valibot-ir/fa/docs/card-number/) | `vCardNumber` | `cardNumber` | `isCardNumber`     | `getBankInfo`, `formatCardNumber`, `maskCardNumber`   | `'6274-1219-4006-7465'`        |
+| [شماره شبا](https://nimaebra.github.io/valibot-ir/fa/docs/sheba/)        | `vSheba`      | `sheba`      | `isSheba`          | `getBankFromSheba`, `formatSheba`, `getFinancialInfo` | `'IR380570036181016016016101'` |
+| [کارت یا شبا](https://nimaebra.github.io/valibot-ir/fa/docs/financial/)  | `vFinancial`  | `financial`  | `isFinancialValue` | `getFinancialInfo`                                    | `'6274121940067465'`           |
+| [شناسه صیاد چک](https://nimaebra.github.io/valibot-ir/fa/docs/sayad-id/) | `vSayadId`    | `sayadId`    | `isSayadId`        | —                                                     | `'1234567890123456'`           |
 
 ### قبض و پرداخت
 
@@ -203,19 +214,20 @@ isNationalCode('1234567891'); // true
 
 ### مبلغ
 
-| اعتبارسنج                                                                          | اسکیما          | قاعده          | تابع مستقل | توابع کمکی                              | نمونه               |
-| ---------------------------------------------------------------------------------- | --------------- | -------------- | ---------- | --------------------------------------- | ------------------- |
-| [تومان](https://nimaebra.github.io/valibot-ir/fa/docs/toman/)                      | `vToman`        | `toman`        | —          | `transformToCurrency`, `numberToText`   | `'۲٬۵۰۰'`           |
-| [ریال](https://nimaebra.github.io/valibot-ir/fa/docs/rial/)                        | `vRial`         | `rial`         | —          | `transformToCurrency`, `formatCurrency` | `'دو هزار و پانصد'` |
-| [مبلغ به عدد و حروف](https://nimaebra.github.io/valibot-ir/fa/docs/currency-rich/) | `vCurrencyRich` | `currencyRich` | —          | `formatCurrency`, `numberToText`        | `'۲٫۵ میلیون'`      |
+| اعتبارسنج                                                                          | اسکیما          | قاعده          | تابع مستقل | توابع کمکی                                                          | نمونه               |
+| ---------------------------------------------------------------------------------- | --------------- | -------------- | ---------- | ------------------------------------------------------------------- | ------------------- |
+| [تومان](https://nimaebra.github.io/valibot-ir/fa/docs/toman/)                      | `vToman`        | `toman`        | —          | `transformToCurrency`, `numberToText`, `tomanToRial`, `rialToToman` | `'۲٬۵۰۰'`           |
+| [ریال](https://nimaebra.github.io/valibot-ir/fa/docs/rial/)                        | `vRial`         | `rial`         | —          | `transformToCurrency`, `formatCurrency`                             | `'دو هزار و پانصد'` |
+| [مبلغ به عدد و حروف](https://nimaebra.github.io/valibot-ir/fa/docs/currency-rich/) | `vCurrencyRich` | `currencyRich` | —          | `formatCurrency`, `numberToText`                                    | `'۲٫۵ میلیون'`      |
 
 ### تاریخ، خودرو و متن فارسی
 
-| اعتبارسنج                                                                 | اسکیما         | قاعده         | تابع مستقل      | اطلاعات تکمیلی                        | نمونه          |
-| ------------------------------------------------------------------------- | -------------- | ------------- | --------------- | ------------------------------------- | -------------- |
-| [تاریخ شمسی](https://nimaebra.github.io/valibot-ir/fa/docs/jalali-date/)  | `vJalaliDate`  | `jalaliDate`  | `isJalaliDate`  | `getJalaliDateInfo`                   | `'۱۴۰۳/۱۲/۳۰'` |
-| [پلاک خودرو](https://nimaebra.github.io/valibot-ir/fa/docs/plate-number/) | `vPlateNumber` | `plateNumber` | `isPlateNumber` | `getPlateInfo`                        | `'12ب345-11'`  |
-| [متن فارسی](https://nimaebra.github.io/valibot-ir/fa/docs/persian-text/)  | `vPersianText` | `persianText` | `isPersianText` | `normalizeText`, `verifyAndNormalize` | `'محمد‌رضا'`   |
+| اعتبارسنج                                                                          | اسکیما             | قاعده             | تابع مستقل                         | اطلاعات تکمیلی                                                                   | نمونه          |
+| ---------------------------------------------------------------------------------- | ------------------ | ----------------- | ---------------------------------- | -------------------------------------------------------------------------------- | -------------- |
+| [تاریخ شمسی](https://nimaebra.github.io/valibot-ir/fa/docs/jalali-date/)           | `vJalaliDate`      | `jalaliDate`      | `isJalaliDate`, `isJalaliLeapYear` | `getJalaliDateInfo`, `jalaliToGregorian`, `gregorianToJalali`, `toGregorianDate` | `'۱۴۰۳/۱۲/۳۰'` |
+| [پلاک خودرو](https://nimaebra.github.io/valibot-ir/fa/docs/plate-number/)          | `vPlateNumber`     | `plateNumber`     | `isPlateNumber`                    | `getPlateInfo`                                                                   | `'12ب345-11'`  |
+| [پلاک موتورسیکلت](https://nimaebra.github.io/valibot-ir/fa/docs/motorcycle-plate/) | `vMotorcyclePlate` | `motorcyclePlate` | `isMotorcyclePlate`                | `getMotorcyclePlateInfo`                                                         | `'123-45678'`  |
+| [متن فارسی](https://nimaebra.github.io/valibot-ir/fa/docs/persian-text/)           | `vPersianText`     | `persianText`     | `isPersianText`                    | `normalizeText`, `verifyAndNormalize`                                            | `'محمد‌رضا'`   |
 
 ### کیف پول رمزارز
 
@@ -340,15 +352,19 @@ v.parse(vPersianText({ allowDigits: true, allowPunctuation: true }), 'پلاک �
 
 ## تنظیمات و پیام‌های خطا
 
-| گزینه              | اعتبارسنج‌های مربوط                | مقدار پیش‌فرض                                                           | رفتار                                                                                     |
-| ------------------ | ---------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `locale`           | همه                                | `'fa'`                                                                  | پیام خطای فارسی (`'fa'`) یا انگلیسی (`'en'`)                                              |
-| `message`          | همه                                | `undefined`                                                             | پیام دلخواه که جایگزین پیام پیش‌فرض می‌شود                                                |
-| `strictZero`       | `vMobile`, `mobile`                | `'optional'`                                                            | پذیرش هر سه قالب در حالت پیش‌فرض؛ `true` برای الزام صفر اول؛ `false` برای ده رقم بدون صفر |
-| `ticker`           | `vCryptoAddress`, `cryptoAddress`  | `undefined`                                                             | محدود کردن شبکه به `'BTC'`، `'ETH'` یا `'TRX'`                                            |
-| `min`, `max`       | `vToman`, `vRial`, `vCurrencyRich` | `0` (یا `-MAX_SAFE_INTEGER` برای `vCurrencyRich`) تا `MAX_SAFE_INTEGER` | بازهٔ بسته در محدودهٔ اعداد صحیح امن جاوااسکریپت                                            |
-| `allowDigits`      | `vPersianText`, `persianText`      | `false`                                                                 | پذیرش رقم‌های فارسی، عربی و انگلیسی                                                       |
-| `allowPunctuation` | `vPersianText`, `persianText`      | `false`                                                                 | پذیرش نشانه‌های `،؛؟«»….,;:!?()-`                                                         |
+| گزینه                | اعتبارسنج‌های مربوط                                 | مقدار پیش‌فرض                                           | رفتار                                                                             |
+| -------------------- | --------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `locale`             | همه                                                 | `'fa'`                                                  | پیام خطای فارسی (`'fa'`) یا انگلیسی (`'en'`)                                      |
+| `message`            | همه                                                 | `undefined`                                             | متن یا تابع خطای دلخواه که جایگزین پیام پیش‌فرض می‌شود                            |
+| `strictZero`         | `vMobile`, `mobile`                                 | `'optional'`                                            | پذیرش `0`، `+98`، `0098` یا بدون پیش‌شماره؛ `true` صفر اول اجباری؛ `false` ده رقم |
+| `allowSeparators`    | `vMobile`, `vLandline`, `vSayadId`, `vTrackingCode` | `false`                                                 | نادیده گرفتن فاصله و خط تیره هنگام بررسی                                          |
+| `strict`             | `vPostalCode`, `postalCode`                         | `false`                                                 | اعمال قواعد دقیق‌تر شرکت پست برای کد پستی                                         |
+| `allowHyphen`        | `vPostalCode`, `postalCode`                         | `false`                                                 | پذیرش خط تیره بین دو بخش ۵رقمی (`12345-67890`)                                    |
+| `allowInternational` | `vLandline`, `landline`                             | `false`                                                 | پذیرش پیش‌شماره‌های `+98` و `0098` در تلفن ثابت                                   |
+| `ticker`             | `vCryptoAddress`, `cryptoAddress`                   | `undefined`                                             | محدود کردن شبکه به `'BTC'`، `'ETH'` یا `'TRX'`                                    |
+| `min`, `max`         | `vToman`, `vRial`, `vCurrencyRich`, `vJalaliDate`   | `0` یا `-MAX_SAFE_INTEGER` (مبلغ) / `undefined` (تاریخ) | بازهٔ بسته برای مبالغ یا تاریخ‌های شمسی                                            |
+| `allowDigits`        | `vPersianText`, `persianText`                       | `false`                                                 | پذیرش رقم‌های فارسی، عربی و انگلیسی                                               |
+| `allowPunctuation`   | `vPersianText`, `persianText`                       | `false`                                                 | پذیرش نشانه‌های `،؛؟«»….,;:!?()-`                                                 |
 
 در زنجیرهٔ `v.pipe(v.string(), action())`، پیام خطای نوع داده را روی `v.string()` ابتدای زنجیره تنظیم کنید.
 
@@ -358,7 +374,8 @@ v.parse(vPersianText({ allowDigits: true, allowPunctuation: true }), 'پلاک �
 - **اعتبارسنجی پیش از جست‌وجوی اطلاعات تکمیلی**: جدول پیش‌شماره‌ها ممکن است ناقص یا قدیمی باشد و نتیجهٔ جست‌وجو گاهی `null` یا همراه با `isValid: false` است.
 - **عدم تأیید مالکیت یا وجود واقعی**: درستی قالب و رقم کنترلی به‌تنهایی نشان‌دهندهٔ فعال بودن سیم‌کارت، وجود حساب، ثبت شرکت، موجودی کیف پول یا امکان تحویل مرسوله نیست.
 - **بدون درخواست شبکه**: این کتابخانه هیچ نشانی لوگویی را دانلود نمی‌کند و به سرویس بیرونی متصل نمی‌شود.
-- **تاریخ شمسی و سال کبیسه**: سال باید چهاررقمی باشد و جداکننده‌های `/`، `.` یا `-` یکسان باشند. تشخیص سال کبیسه بر پایهٔ چرخهٔ تقریبی ۳۳ساله است.
+- **تاریخ شمسی و سال کبیسه**: سال باید چهاررقمی (`0001` تا `3177`) باشد و جداکننده‌های `/`، `.` یا `-` یکسان باشند. تشخیص سال کبیسه و تبدیل به میلادی با الگوریتم دقیق بورکوفسکی انجام می‌شود.
+- **اعتبارسنج‌های صرفاً قالبی**: `vPassport`، `vPaymentId`، `vSayadId` و `vTrackingCode` فقط قالب را بررسی می‌کنند چون الگوریتم رقم کنترلی عمومی ندارند.
 - **محدودهٔ اعداد مبلغ**: قدر مطلق مبالغ نباید از `Number.MAX_SAFE_INTEGER` بیشتر شود و دقت اعشار تابع دقت اعداد جاوااسکریپت است.
 - **یکسان‌سازی نشانی کیف پول**: پیش از ارسال نشانی رمزارز به سرویس‌های دیگر، آن را به حروف و رقم‌های ASCII تبدیل کنید.
 

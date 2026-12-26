@@ -33,24 +33,27 @@ const hasLookup = rule.helpers.some((name) => name.startsWith('get'));
 const currentIndex = rules.findIndex((r) => r.schema === rule.schema);
 const prevRule = currentIndex > 0 ? rules[currentIndex - 1] : undefined;
 const nextRule = currentIndex < rules.length - 1 ? rules[currentIndex + 1] : undefined;
-
-const extraOption =
-  rule.group === 'amounts'
-    ? t(
-        'Set inclusive min and max limits. The default minimum is zero for rial and toman. Absolute values cannot exceed Number.MAX_SAFE_INTEGER.',
-        'حداقل و حداکثر را با min و max مشخص کنید. خود این دو مقدار هم مجازند. حداقل پیش‌فرض برای ریال و تومان صفر است. قدر مطلق مبلغ نباید از Number.MAX_SAFE_INTEGER بیشتر شود.',
-      )
-    : rule.schema === 'vCryptoAddress'
-      ? t(
-          "Set ticker to 'BTC', 'ETH' or 'TRX' to restrict the network. Omit it to accept any supported network.",
-          "برای انتخاب شبکه، مقدار ticker را روی 'BTC'، 'ETH' یا 'TRX' بگذارید. بدون این گزینه هر سه شبکه مجازند.",
-        )
-      : rule.schema === 'vPersianText'
-        ? t(
-            'Enable allowDigits or allowPunctuation independently. Both default to false.',
-            'برای پذیرش رقم‌ها allowDigits و برای نشانه‌گذاری allowPunctuation را فعال کنید. هر دو در حالت پیش‌فرض غیرفعال‌اند.',
-          )
-        : '';
+const optionRows = [
+  ...(rule.options ?? []),
+  {
+    name: 'locale',
+    type: "'fa' | 'en'",
+    defaultValue: "'fa'",
+    description: [
+      'Built-in error message language.',
+      'زبان پیام خطای پیش‌فرض.',
+    ] as [string, string],
+  },
+  {
+    name: 'message',
+    type: 'ErrorMessage<BaseIssue<unknown>>',
+    defaultValue: 'undefined',
+    description: [
+      'Custom error message string or callback overriding locale.',
+      'متن یا تابع خطای دلخواه برای جایگزینی پیام پیش‌فرض.',
+    ] as [string, string],
+  },
+];
 ---
 
 <Layout
@@ -185,6 +188,33 @@ const extraOption =
           </div>
           <div class="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[180px_1fr]">
             <dt class="text-sm font-medium text-muted-foreground">
+              {t('Subpath import', 'ورود ماژولی')}
+            </dt>
+            <dd>
+              <code dir="ltr" class="font-mono text-sm text-foreground">
+                import {'{'} {rule.schema}{!paired ? `, ${action(rule)}` : ''} {'}'} from 'valibot-ir/{rule.domain}'
+              </code>
+            </dd>
+          </div>
+          {rule.types && rule.types.length > 0 && (
+            <div class="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[180px_1fr]">
+              <dt class="text-sm font-medium text-muted-foreground">
+                {t('Exported types', 'نوع‌های صادرشده')}
+              </dt>
+              <dd class="flex flex-wrap gap-2">
+                {rule.types.map((typeName) => (
+                  <code
+                    dir="ltr"
+                    class="rounded border bg-muted/50 px-2 py-0.5 font-mono text-xs text-foreground"
+                  >
+                    {typeName}
+                  </code>
+                ))}
+              </dd>
+            </div>
+          )}
+          <div class="grid grid-cols-1 gap-2 py-3.5 sm:grid-cols-[180px_1fr]">
+            <dt class="text-sm font-medium text-muted-foreground">
               {t('Related functions', 'توابع مرتبط')}
             </dt>
             <dd class="flex flex-col gap-3">
@@ -219,15 +249,56 @@ const extraOption =
         )}
       </section>
 
-      <section class="flex flex-col gap-3 border-t pt-8">
+      <section class="flex flex-col gap-4 border-t pt-8">
         <h2 class="text-2xl font-bold tracking-tight text-foreground">
           {t('Options and errors', 'تنظیمات و خطاها')}
         </h2>
-        {extraOption && <p class="max-w-2xl text-base text-muted-foreground">{extraOption}</p>}
+        <div class="overflow-x-auto rounded-lg border">
+          <table class="w-full text-start text-sm">
+            <thead class="border-b bg-muted/50">
+              <tr>
+                <th class="px-4 py-3 text-start font-semibold text-foreground">
+                  {t('Option', 'گزینه')}
+                </th>
+                <th class="px-4 py-3 text-start font-semibold text-foreground">
+                  {t('Type', 'نوع')}
+                </th>
+                <th class="px-4 py-3 text-start font-semibold text-foreground">
+                  {t('Default', 'پیش‌فرض')}
+                </th>
+                <th class="px-4 py-3 text-start font-semibold text-foreground">
+                  {t('Description', 'توضیح')}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              {optionRows.map((opt) => (
+                <tr>
+                  <td class="px-4 py-3 align-top">
+                    <code dir="ltr" class="font-mono text-xs font-medium text-foreground">
+                      {opt.name}
+                    </code>
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <code dir="ltr" class="font-mono text-xs text-muted-foreground">
+                      {opt.type}
+                    </code>
+                  </td>
+                  <td class="px-4 py-3 align-top">
+                    <code dir="ltr" class="font-mono text-xs text-muted-foreground">
+                      {opt.defaultValue}
+                    </code>
+                  </td>
+                  <td class="px-4 py-3 align-top text-muted-foreground">{t(...opt.description)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <p class="max-w-2xl text-base text-muted-foreground">
           {t(
-            "Errors default to Persian. Pass { locale: 'en' } for English or set message to override the default. Read the first error from result.issues[0].message when parsing fails.",
-            "پیام‌های خطا به‌طور پیش‌فرض فارسی‌اند. برای انگلیسی از { locale: 'en' } و برای متن دلخواه از message استفاده کنید. اگر اعتبارسنجی ناموفق بود، نخستین خطا را از result.issues[0].message بخوانید.",
+            "Errors default to Persian. Pass { locale: 'en' } for English or set message (string or callback) to override the default. Read the first error from result.issues[0].message when parsing fails.",
+            "پیام‌های خطا به‌طور پیش‌فرض فارسی‌اند. برای انگلیسی از { locale: 'en' } و برای متن یا تابع دلخواه از message استفاده کنید. اگر اعتبارسنجی ناموفق بود، نخستین خطا را از result.issues[0].message بخوانید.",
           )}
         </p>
       </section>

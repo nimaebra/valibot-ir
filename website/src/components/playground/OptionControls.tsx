@@ -8,9 +8,15 @@ import type { Options } from '@/lib/configuration';
 export interface RuleSettingsState {
   locale: Language;
   strictZero: '' | 'true' | 'false';
+  allowSeparators: boolean;
+  strict: boolean;
+  allowHyphen: boolean;
+  allowInternational: boolean;
   ticker: '' | 'BTC' | 'ETH' | 'TRX';
   min: string;
   max: string;
+  dateMin: string;
+  dateMax: string;
   allowDigits: boolean;
   allowPunctuation: boolean;
   normalize: boolean;
@@ -20,9 +26,15 @@ export function defaultSettings(lang: Language): RuleSettingsState {
   return {
     locale: lang,
     strictZero: '',
+    allowSeparators: false,
+    strict: false,
+    allowHyphen: false,
+    allowInternational: false,
     ticker: '',
     min: '',
     max: '',
+    dateMin: '',
+    dateMax: '',
     allowDigits: false,
     allowPunctuation: false,
     normalize: false,
@@ -31,8 +43,24 @@ export function defaultSettings(lang: Language): RuleSettingsState {
 
 export function parseSettings(schemaName: string, state: RuleSettingsState) {
   const options: Options = { locale: state.locale };
-  if (schemaName === 'vMobile' && state.strictZero !== '') {
-    options.strictZero = state.strictZero === 'true';
+  if (schemaName === 'vMobile') {
+    if (state.strictZero !== '') options.strictZero = state.strictZero === 'true';
+    if (state.allowSeparators) options.allowSeparators = true;
+  }
+  if (schemaName === 'vSayadId' || schemaName === 'vTrackingCode') {
+    if (state.allowSeparators) options.allowSeparators = true;
+  }
+  if (schemaName === 'vPostalCode') {
+    if (state.strict) options.strict = true;
+    if (state.allowHyphen) options.allowHyphen = true;
+  }
+  if (schemaName === 'vLandline') {
+    if (state.allowInternational) options.allowInternational = true;
+    if (state.allowSeparators) options.allowSeparators = true;
+  }
+  if (schemaName === 'vJalaliDate') {
+    if (state.dateMin.trim() !== '') options.min = state.dateMin.trim();
+    if (state.dateMax.trim() !== '') options.max = state.dateMax.trim();
   }
   if (schemaName === 'vCryptoAddress' && state.ticker !== '') {
     options.ticker = state.ticker;
@@ -57,8 +85,13 @@ export function parseSettings(schemaName: string, state: RuleSettingsState) {
       if (!Number.isFinite(n)) invalid = true;
       else options.max = n;
     }
-    const minBound = options.min ?? (schemaName === 'vCurrencyRich' ? Number.MIN_SAFE_INTEGER : 0);
-    const maxBound = options.max ?? Number.MAX_SAFE_INTEGER;
+    const minBound =
+      typeof options.min === 'number'
+        ? options.min
+        : schemaName === 'vCurrencyRich'
+          ? Number.MIN_SAFE_INTEGER
+          : 0;
+    const maxBound = typeof options.max === 'number' ? options.max : Number.MAX_SAFE_INTEGER;
     if (
       minBound > maxBound ||
       Math.abs(minBound) > Number.MAX_SAFE_INTEGER ||
@@ -88,6 +121,11 @@ export function OptionControls({ schemaName, lang, prefix, value, onChange }: Op
   const isAmount =
     schemaName === 'vToman' || schemaName === 'vRial' || schemaName === 'vCurrencyRich';
   const isPair = schemaName === 'vBillPayment';
+  const hasSeparators =
+    schemaName === 'vMobile' ||
+    schemaName === 'vLandline' ||
+    schemaName === 'vSayadId' ||
+    schemaName === 'vTrackingCode';
 
   const patch = (partial: Partial<RuleSettingsState>) => onChange({ ...value, ...partial });
 
@@ -109,6 +147,88 @@ export function OptionControls({ schemaName, lang, prefix, value, onChange }: Op
             <ToggleGroupItem value="false">{fa ? 'ده رقم' : 'Ten digits'}</ToggleGroupItem>
           </ToggleGroup>
         </Field>
+      )}
+
+      {schemaName === 'vPostalCode' && (
+        <>
+          <Field orientation="horizontal" className="rounded-lg border bg-muted/40 px-3 py-2">
+            <FieldLabel htmlFor={`${prefix}-strict`} className="cursor-pointer">
+              {fa ? 'قواعد دقیق پست' : 'Strict Iran Post rules'}
+            </FieldLabel>
+            <Switch
+              id={`${prefix}-strict`}
+              checked={value.strict}
+              onCheckedChange={(checked) => patch({ strict: checked })}
+            />
+          </Field>
+          <Field orientation="horizontal" className="rounded-lg border bg-muted/40 px-3 py-2">
+            <FieldLabel htmlFor={`${prefix}-hyphen`} className="cursor-pointer">
+              {fa ? 'پذیرش خط تیره' : 'Allow hyphen (5-5)'}
+            </FieldLabel>
+            <Switch
+              id={`${prefix}-hyphen`}
+              checked={value.allowHyphen}
+              onCheckedChange={(checked) => patch({ allowHyphen: checked })}
+            />
+          </Field>
+        </>
+      )}
+
+      {schemaName === 'vLandline' && (
+        <Field orientation="horizontal" className="rounded-lg border bg-muted/40 px-3 py-2">
+          <FieldLabel htmlFor={`${prefix}-intl`} className="cursor-pointer">
+            {fa ? 'پیش‌شمارهٔ بین‌المللی (+98 / 0098)' : 'Allow international (+98 / 0098)'}
+          </FieldLabel>
+          <Switch
+            id={`${prefix}-intl`}
+            checked={value.allowInternational}
+            onCheckedChange={(checked) => patch({ allowInternational: checked })}
+          />
+        </Field>
+      )}
+
+      {hasSeparators && (
+        <Field orientation="horizontal" className="rounded-lg border bg-muted/40 px-3 py-2">
+          <FieldLabel htmlFor={`${prefix}-separators`} className="cursor-pointer">
+            {fa ? 'پذیرش فاصله و خط تیره' : 'Allow separators'}
+          </FieldLabel>
+          <Switch
+            id={`${prefix}-separators`}
+            checked={value.allowSeparators}
+            onCheckedChange={(checked) => patch({ allowSeparators: checked })}
+          />
+        </Field>
+      )}
+
+      {schemaName === 'vJalaliDate' && (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor={`${prefix}-date-min`}>
+              {fa ? 'حداقل تاریخ' : 'Min date'}
+            </FieldLabel>
+            <Input
+              id={`${prefix}-date-min`}
+              dir="ltr"
+              placeholder="1400/01/01"
+              value={value.dateMin}
+              onChange={(e) => patch({ dateMin: e.target.value })}
+              className="font-mono"
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${prefix}-date-max`}>
+              {fa ? 'حداکثر تاریخ' : 'Max date'}
+            </FieldLabel>
+            <Input
+              id={`${prefix}-date-max`}
+              dir="ltr"
+              placeholder="1410/12/29"
+              value={value.dateMax}
+              onChange={(e) => patch({ dateMax: e.target.value })}
+              className="font-mono"
+            />
+          </Field>
+        </div>
       )}
 
       {schemaName === 'vCryptoAddress' && (

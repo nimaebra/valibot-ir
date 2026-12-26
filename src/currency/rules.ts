@@ -205,8 +205,40 @@ function convertChunk(n: number): string {
   return result.join(' و ');
 }
 
-export function formatCurrency(amount: number | string): string {
+/** Options for `formatCurrency`. */
+export interface FormatCurrencyOptions {
+  /** Number formatting locale (`'en'` by default for backwards compatibility). */
+  locale?: 'en' | 'fa';
+  /** Optional unit label appended after the formatted amount. */
+  currency?: 'toman' | 'rial';
+}
+
+/** Convert a Toman amount (number, grouped string, or Persian words) to Rial. */
+export function tomanToRial(amount: number | string): number | null {
+  const value = transformToCurrency(amount);
+  if (value === null) return null;
+  const rial = value * 10;
+  return Math.abs(rial) <= Number.MAX_SAFE_INTEGER ? rial : null;
+}
+
+/** Convert a Rial amount (number, grouped string, or Persian words) to Toman. */
+export function rialToToman(amount: number | string): number | null {
+  const value = transformToCurrency(amount);
+  if (value === null) return null;
+  return value / 10;
+}
+
+/** Format an amount with thousands separators and optional locale/unit label. */
+export function formatCurrency(amount: number | string, options?: FormatCurrencyOptions): string {
   const value = transformToCurrency(amount);
   if (value === null) return '';
-  return new Intl.NumberFormat('en-US', { maximumSignificantDigits: 17 }).format(value);
+  const locale = options?.locale ?? 'en';
+  const formatted = new Intl.NumberFormat(locale === 'fa' ? 'fa-IR' : 'en-US', {
+    maximumSignificantDigits: 17,
+  }).format(value);
+  if (!options?.currency) return formatted;
+  if (locale === 'fa') {
+    return `${formatted} ${options.currency === 'toman' ? 'تومان' : 'ریال'}`;
+  }
+  return `${formatted} ${options.currency === 'toman' ? 'Toman' : 'Rial'}`;
 }

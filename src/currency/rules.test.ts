@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { transformToCurrency, numberToText, formatCurrency } from './rules.ts';
+import {
+  transformToCurrency,
+  numberToText,
+  formatCurrency,
+  tomanToRial,
+  rialToToman,
+} from './rules.ts';
 import * as v from 'valibot';
 import { vCurrencyRich, vToman, rial } from './actions.ts';
 
@@ -24,6 +30,19 @@ describe('Currency Transformations', () => {
 
   it('should format currency', () => {
     expect(formatCurrency(3120510311048)).toBe('3,120,510,311,048');
+    expect(formatCurrency(2500, { currency: 'toman' })).toBe('2,500 Toman');
+    expect(formatCurrency(25000, { locale: 'en', currency: 'rial' })).toBe('25,000 Rial');
+    expect(formatCurrency(2500, { locale: 'fa', currency: 'toman' })).toBe('۲٬۵۰۰ تومان');
+    expect(formatCurrency(25000, { locale: 'fa', currency: 'rial' })).toBe('۲۵٬۰۰۰ ریال');
+  });
+
+  it('should convert between toman and rial safely', () => {
+    expect(tomanToRial(2500)).toBe(25000);
+    expect(tomanToRial('۲٬۵۰۰')).toBe(25000);
+    expect(tomanToRial(Number.MAX_SAFE_INTEGER)).toBeNull();
+    expect(rialToToman(25000)).toBe(2500);
+    expect(rialToToman('۲۵٬۰۰۰')).toBe(2500);
+    expect(rialToToman('invalid')).toBeNull();
   });
 });
 

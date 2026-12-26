@@ -19,6 +19,9 @@ const home = base + (fa ? 'fa/' : '');
 const guide = home + 'docs/';
 const repo = 'https://github.com/nimaebra/valibot-ir';
 const release = Boolean(process.env.SITE_VERSION);
+const ruleCount = rules.length;
+const groupCount = Object.keys(groups).length;
+const faCount = (n: number) => new Intl.NumberFormat('fa-IR').format(n);
 ---
 
 <Layout
@@ -69,7 +72,7 @@ const release = Boolean(process.env.SITE_VERSION);
     <div class="mx-auto flex w-full max-w-5xl flex-col gap-10 px-5 sm:px-6">
       <div class="flex flex-col gap-2 max-w-2xl">
         <h2 class="text-2xl font-bold tracking-tight text-foreground">
-          {t('Nineteen validators across seven domains', 'نوزده اعتبارسنج در هفت حوزه')}
+          {t(`${ruleCount} validators across ${groupCount} domains`, `${faCount(ruleCount)} اعتبارسنج در ${faCount(groupCount)} حوزه`)}
         </h2>
         <p class="text-base text-muted-foreground">
           {t(

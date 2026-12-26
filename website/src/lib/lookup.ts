@@ -6,8 +6,11 @@ import {
   getJalaliDateInfo,
   getLandlineInfo,
   getMobileOperator,
+  getMotorcyclePlateInfo,
+  getNationalCodeInfo,
   getPlateInfo,
   getPostalCodeInfo,
+  jalaliToGregorian,
 } from 'valibot-ir';
 import type { Language } from './catalog.ts';
 
@@ -26,7 +29,13 @@ export function runLookup(
   const rows: LookupRow[] = [];
 
   try {
-    if (schema === 'vMobile' && typeof input === 'string') {
+    if (schema === 'vNationalCode' && typeof input === 'string') {
+      const info = getNationalCodeInfo(input);
+      if (info) {
+        rows.push({ label: fa ? 'استان' : 'Province', value: info.province });
+        rows.push({ label: fa ? 'شهر صدور' : 'Issuing city', value: info.city });
+      }
+    } else if (schema === 'vMobile' && typeof input === 'string') {
       const info = getMobileOperator(input);
       if (info) {
         rows.push({
@@ -86,6 +95,13 @@ export function runLookup(
         rows.push({ label: fa ? 'استان' : 'Province', value: info.province });
         rows.push({ label: fa ? 'شهر' : 'City', value: info.city });
       }
+    } else if (schema === 'vMotorcyclePlate' && typeof input === 'string') {
+      const info = getMotorcyclePlateInfo(input);
+      if (info) {
+        rows.push({ label: fa ? 'استان' : 'Province', value: info.province });
+        rows.push({ label: fa ? 'شهر' : 'City', value: info.city });
+        rows.push({ label: fa ? 'قالب‌بندی' : 'Formatted', value: info.formatted, ltr: true });
+      }
     } else if (schema === 'vJalaliDate' && typeof input === 'string') {
       const info = getJalaliDateInfo(input);
       if (info) {
@@ -93,6 +109,14 @@ export function runLookup(
           label: fa ? 'سال کبیسه' : 'Leap year',
           value: info.isLeap ? (fa ? 'بله' : 'Yes') : fa ? 'خیر' : 'No',
         });
+        const g = jalaliToGregorian(info.year, info.month, info.day);
+        if (g) {
+          rows.push({
+            label: fa ? 'معادل میلادی' : 'Gregorian',
+            value: `${g.year}-${String(g.month).padStart(2, '0')}-${String(g.day).padStart(2, '0')}`,
+            ltr: true,
+          });
+        }
       }
     } else if (schema === 'vBillId' && typeof input === 'string') {
       const info = getBillInfo(input);
