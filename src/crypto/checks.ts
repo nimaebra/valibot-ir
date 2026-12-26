@@ -1,6 +1,6 @@
-import { sha256 } from '@noble/hashes/sha2';
-import { keccak_256 } from '@noble/hashes/sha3';
-import { bytesToHex } from '@noble/hashes/utils';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { keccak_256 } from '@noble/hashes/sha3.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { bech32, bech32m, createBase58check } from '@scure/base';
 
 export function decodeChecked(address: string) {
@@ -13,7 +13,7 @@ export function decodeChecked(address: string) {
 
 export function verifyEip55Checksum(address: string) {
   const body = address.slice(2);
-  const hash = bytesToHex(keccak_256(body.toLowerCase()));
+  const hash = bytesToHex(keccak_256(utf8ToBytes(body.toLowerCase())));
   return [...body].every(
     (char, i) =>
       char === (parseInt(hash.charAt(i), 16) >= 8 ? char.toUpperCase() : char.toLowerCase()),

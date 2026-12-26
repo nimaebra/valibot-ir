@@ -39,9 +39,9 @@ getBankInfo('603799')?.name; // 'Melli'
 
 ## Why valibot-ir?
 
-- **19 validators across 7 domains**: Identity, contact and address, banking, bills and payments, amounts, dates/vehicles/Persian text, and crypto wallets.
-- **Flexible API surface**: Every rule is available as a standalone Valibot schema (`vMobile`), a pipeline action (`mobile`), and a boolean predicate (`isIranianMobile`), with optional metadata lookups (`getMobileOperator`).
-- **Tree-shakable ESM & CJS**: Ships dual module formats with `sideEffects: false` and strict TypeScript declarations. Importing `nationalCode` never pulls in bank tables or crypto hashing.
+- **22 validators across 7 domains**: Identity, contact and address, banking, bills and payments, amounts, dates/vehicles/Persian text, and crypto wallets.
+- **Flexible API surface**: Every rule is available as a standalone Valibot schema (`vMobile`), a pipeline action (`mobile`), and a boolean predicate (`isIranianMobile`), with optional metadata lookups (`getMobileOperator`, `getNationalCodeInfo`).
+- **Tree-shakable ESM, CJS & subpath exports**: Ships dual module formats with `sideEffects: false`, strict TypeScript declarations, and per-domain subpaths (`valibot-ir/identity`, `valibot-ir/banking`, etc.). Importing `nationalCode` never pulls in bank tables or crypto hashing.
 - **Non-destructive by default**: Checks keep the user's original string (including Persian or Arabic digits) unless you opt into `normalizeDigits()`, `normalizeText()`, or `preprocessNumber()`.
 - **Local-only and bilingual**: Zero network calls, no logo fetching, and built-in Persian (default) and English error messages.
 
@@ -109,15 +109,30 @@ isNationalCode('1234567891'); // true
 
 Validation converts localized digits only internally while evaluating checksums and patterns. Your parsed output preserves the original input unless you apply one of these helpers:
 
-| Helper                      | Kind            | Converts digits | Converts Arabic `ك`/`ي` | Use when                                                       |
-| --------------------------- | --------------- | --------------- | ----------------------- | -------------------------------------------------------------- |
-| `normalizeDigits()`         | Pipeline action | Yes             | No                      | Converting Persian/Arabic digits to ASCII inside `v.pipe(...)` |
-| `normalizeText()`           | Pipeline action | Yes             | Yes                     | Normalizing both digits and Arabic keyboard `ك`/`ي` in a pipe  |
-| `preprocessNumber(schema)`  | Schema wrapper  | Yes             | Yes                     | Applying text normalization to string inputs before a schema   |
-| `toEnglishDigits(value)`    | Standalone fn   | Yes             | No                      | Converting digits outside Valibot                              |
-| `verifyAndNormalize(value)` | Standalone fn   | Yes             | Yes                     | Converting digits and Arabic `ك`/`ي` outside Valibot           |
+| Helper                      | Kind            | Converts digits | Converts Arabic `ك`/`ي` | Use when                                                               |
+| --------------------------- | --------------- | --------------- | ----------------------- | ---------------------------------------------------------------------- |
+| `normalizeDigits()`         | Pipeline action | Yes             | No                      | Converting Persian/Arabic digits to ASCII inside `v.pipe(...)`         |
+| `persianDigits()`           | Pipeline action | To Persian      | No                      | Converting ASCII/Arabic digits to Persian inside `v.pipe(...)`         |
+| `normalizeText()`           | Pipeline action | Yes             | Yes                     | Normalizing both digits and Arabic keyboard `ك`/`ي` in a pipe          |
+| `normalizePersianText()`    | Pipeline action | Yes             | Yes                     | Full cleanup (diacritics, kashida, ZWNJ, spaces) in a pipe             |
+| `normalizeInput(schema)`    | Schema wrapper  | Yes             | Yes                     | Applying text normalization to string inputs before a schema           |
+| `preprocessNumber(schema)`  | Deprecated      | Yes             | Yes                     | Alias for `normalizeInput(schema)` kept for backwards compatibility    |
+| `toEnglishDigits(value)`    | Standalone fn   | Yes             | No                      | Converting digits to ASCII outside Valibot                             |
+| `toPersianDigits(value)`    | Standalone fn   | To Persian      | No                      | Converting digits to Persian outside Valibot                           |
+| `verifyAndNormalize(value)` | Standalone fn   | Yes             | Yes                     | Converting digits and Arabic `ك`/`ي` outside Valibot                   |
+| `normalizePersian(value)`   | Standalone fn   | Yes             | Yes                     | Full Persian cleanup (diacritics, kashida, ZWNJ, trim) outside Valibot |
 
-`preprocessNumber(schema)` leaves non-string values untouched and does **not** cast strings into numbers.
+`normalizeInput(schema)` (and deprecated alias `preprocessNumber`) leaves non-string values untouched and does **not** cast strings into numbers.
+
+### Per-domain subpath imports
+
+Import only the domain you need (in addition to the root `valibot-ir` export): `valibot-ir/shared`, `valibot-ir/identity`, `valibot-ir/contact`, `valibot-ir/banking`, `valibot-ir/billing`, `valibot-ir/currency`, `valibot-ir/date`, `valibot-ir/vehicle`, `valibot-ir/text`, and `valibot-ir/crypto`.
+
+```ts
+import { vNationalCode, getNationalCodeInfo } from 'valibot-ir/identity';
+import { vSayadId, formatCardNumber, maskCardNumber } from 'valibot-ir/banking';
+import { jalaliToGregorian, gregorianToJalali } from 'valibot-ir/date';
+```
 
 ## Validators
 
@@ -125,27 +140,29 @@ Click any validator name to open its interactive reference and live tester.
 
 ### Identity
 
-| Validator                                                                      | Schema           | Action          | Predicate                       | Lookup | Example         |
-| ------------------------------------------------------------------------------ | ---------------- | --------------- | ------------------------------- | ------ | --------------- |
-| [National code](https://nimaebra.github.io/valibot-ir/docs/national-code/)     | `vNationalCode`  | `nationalCode`  | `isNationalCode`, `isMelliCode` | —      | `'۱۲۳۴۵۶۷۸۹۱'`  |
-| [Legal entity ID](https://nimaebra.github.io/valibot-ir/docs/legal-entity-id/) | `vLegalEntityId` | `legalEntityId` | `isShenaseMelli`                | —      | `'10100448712'` |
-| [Passport number](https://nimaebra.github.io/valibot-ir/docs/passport/)        | `vPassport`      | `passport`      | `isPassport`                    | —      | `'A12345678'`   |
+| Validator                                                                      | Schema           | Action          | Predicate                       | Lookup                | Example         |
+| ------------------------------------------------------------------------------ | ---------------- | --------------- | ------------------------------- | --------------------- | --------------- |
+| [National code](https://nimaebra.github.io/valibot-ir/docs/national-code/)     | `vNationalCode`  | `nationalCode`  | `isNationalCode`, `isMelliCode` | `getNationalCodeInfo` | `'۱۲۳۴۵۶۷۸۹۱'`  |
+| [Legal entity ID](https://nimaebra.github.io/valibot-ir/docs/legal-entity-id/) | `vLegalEntityId` | `legalEntityId` | `isShenaseMelli`                | —                     | `'10100448712'` |
+| [Passport number](https://nimaebra.github.io/valibot-ir/docs/passport/)        | `vPassport`      | `passport`      | `isPassport`                    | —                     | `'A12345678'`   |
 
 ### Contact and address
 
-| Validator                                                              | Schema        | Action       | Predicate         | Lookup              | Example         |
-| ---------------------------------------------------------------------- | ------------- | ------------ | ----------------- | ------------------- | --------------- |
-| [Mobile number](https://nimaebra.github.io/valibot-ir/docs/mobile/)    | `vMobile`     | `mobile`     | `isIranianMobile` | `getMobileOperator` | `'۰۹۱۲۱۲۳۴۵۶۷'` |
-| [Landline](https://nimaebra.github.io/valibot-ir/docs/landline/)       | `vLandline`   | `landline`   | `isLandline`      | `getLandlineInfo`   | `'02112345678'` |
-| [Postal code](https://nimaebra.github.io/valibot-ir/docs/postal-code/) | `vPostalCode` | `postalCode` | `isPostalCode`    | `getPostalCodeInfo` | `'1111112345'`  |
+| Validator                                                                       | Schema          | Action         | Predicate         | Lookup              | Example                      |
+| ------------------------------------------------------------------------------- | --------------- | -------------- | ----------------- | ------------------- | ---------------------------- |
+| [Mobile number](https://nimaebra.github.io/valibot-ir/docs/mobile/)             | `vMobile`       | `mobile`       | `isIranianMobile` | `getMobileOperator` | `'۰۹۱۲۱۲۳۴۵۶۷'`              |
+| [Landline](https://nimaebra.github.io/valibot-ir/docs/landline/)                | `vLandline`     | `landline`     | `isLandline`      | `getLandlineInfo`   | `'02112345678'`              |
+| [Postal code](https://nimaebra.github.io/valibot-ir/docs/postal-code/)          | `vPostalCode`   | `postalCode`   | `isPostalCode`    | `getPostalCodeInfo` | `'1111112345'`               |
+| [Post tracking code](https://nimaebra.github.io/valibot-ir/docs/tracking-code/) | `vTrackingCode` | `trackingCode` | `isTrackingCode`  | —                   | `'123456789012345678901234'` |
 
 ### Banking
 
-| Validator                                                              | Schema        | Action       | Predicate          | Lookup             | Example                        |
-| ---------------------------------------------------------------------- | ------------- | ------------ | ------------------ | ------------------ | ------------------------------ |
-| [Bank card](https://nimaebra.github.io/valibot-ir/docs/card-number/)   | `vCardNumber` | `cardNumber` | `isCardNumber`     | `getBankInfo`      | `'6274-1219-4006-7465'`        |
-| [Sheba (IBAN)](https://nimaebra.github.io/valibot-ir/docs/sheba/)      | `vSheba`      | `sheba`      | `isSheba`          | `getFinancialInfo` | `'IR380570036181016016016101'` |
-| [Card or Sheba](https://nimaebra.github.io/valibot-ir/docs/financial/) | `vFinancial`  | `financial`  | `isFinancialValue` | `getFinancialInfo` | `'6274121940067465'`           |
+| Validator                                                               | Schema        | Action       | Predicate          | Lookup                                                | Example                        |
+| ----------------------------------------------------------------------- | ------------- | ------------ | ------------------ | ----------------------------------------------------- | ------------------------------ |
+| [Bank card](https://nimaebra.github.io/valibot-ir/docs/card-number/)    | `vCardNumber` | `cardNumber` | `isCardNumber`     | `getBankInfo`, `formatCardNumber`, `maskCardNumber`   | `'6274-1219-4006-7465'`        |
+| [Sheba (IBAN)](https://nimaebra.github.io/valibot-ir/docs/sheba/)       | `vSheba`      | `sheba`      | `isSheba`          | `getBankFromSheba`, `formatSheba`, `getFinancialInfo` | `'IR380570036181016016016101'` |
+| [Card or Sheba](https://nimaebra.github.io/valibot-ir/docs/financial/)  | `vFinancial`  | `financial`  | `isFinancialValue` | `getFinancialInfo`                                    | `'6274121940067465'`           |
+| [Sayad cheque ID](https://nimaebra.github.io/valibot-ir/docs/sayad-id/) | `vSayadId`    | `sayadId`    | `isSayadId`        | —                                                     | `'1234567890123456'`           |
 
 ### Bills and payments
 
@@ -157,19 +174,20 @@ Click any validator name to open its interactive reference and live tester.
 
 ### Amounts
 
-| Validator                                                                     | Schema          | Action         | Predicate | Lookup / helpers                        | Example             |
-| ----------------------------------------------------------------------------- | --------------- | -------------- | --------- | --------------------------------------- | ------------------- |
-| [Toman](https://nimaebra.github.io/valibot-ir/docs/toman/)                    | `vToman`        | `toman`        | —         | `transformToCurrency`, `numberToText`   | `'۲٬۵۰۰'`           |
-| [Rial](https://nimaebra.github.io/valibot-ir/docs/rial/)                      | `vRial`         | `rial`         | —         | `transformToCurrency`, `formatCurrency` | `'دو هزار و پانصد'` |
-| [Formatted amount](https://nimaebra.github.io/valibot-ir/docs/currency-rich/) | `vCurrencyRich` | `currencyRich` | —         | `formatCurrency`, `numberToText`        | `'۲٫۵ میلیون'`      |
+| Validator                                                                     | Schema          | Action         | Predicate | Lookup / helpers                                                    | Example             |
+| ----------------------------------------------------------------------------- | --------------- | -------------- | --------- | ------------------------------------------------------------------- | ------------------- |
+| [Toman](https://nimaebra.github.io/valibot-ir/docs/toman/)                    | `vToman`        | `toman`        | —         | `transformToCurrency`, `numberToText`, `tomanToRial`, `rialToToman` | `'۲٬۵۰۰'`           |
+| [Rial](https://nimaebra.github.io/valibot-ir/docs/rial/)                      | `vRial`         | `rial`         | —         | `transformToCurrency`, `formatCurrency`                             | `'دو هزار و پانصد'` |
+| [Formatted amount](https://nimaebra.github.io/valibot-ir/docs/currency-rich/) | `vCurrencyRich` | `currencyRich` | —         | `formatCurrency`, `numberToText`                                    | `'۲٫۵ میلیون'`      |
 
 ### Dates, vehicles and Persian text
 
-| Validator                                                                 | Schema         | Action        | Predicate       | Lookup                                | Example        |
-| ------------------------------------------------------------------------- | -------------- | ------------- | --------------- | ------------------------------------- | -------------- |
-| [Jalali date](https://nimaebra.github.io/valibot-ir/docs/jalali-date/)    | `vJalaliDate`  | `jalaliDate`  | `isJalaliDate`  | `getJalaliDateInfo`                   | `'۱۴۰۳/۱۲/۳۰'` |
-| [Vehicle plate](https://nimaebra.github.io/valibot-ir/docs/plate-number/) | `vPlateNumber` | `plateNumber` | `isPlateNumber` | `getPlateInfo`                        | `'12ب345-11'`  |
-| [Persian text](https://nimaebra.github.io/valibot-ir/docs/persian-text/)  | `vPersianText` | `persianText` | `isPersianText` | `normalizeText`, `verifyAndNormalize` | `'محمد‌رضا'`   |
+| Validator                                                                        | Schema             | Action            | Predicate                          | Lookup                                                                           | Example        |
+| -------------------------------------------------------------------------------- | ------------------ | ----------------- | ---------------------------------- | -------------------------------------------------------------------------------- | -------------- |
+| [Jalali date](https://nimaebra.github.io/valibot-ir/docs/jalali-date/)           | `vJalaliDate`      | `jalaliDate`      | `isJalaliDate`, `isJalaliLeapYear` | `getJalaliDateInfo`, `jalaliToGregorian`, `gregorianToJalali`, `toGregorianDate` | `'۱۴۰۳/۱۲/۳۰'` |
+| [Vehicle plate](https://nimaebra.github.io/valibot-ir/docs/plate-number/)        | `vPlateNumber`     | `plateNumber`     | `isPlateNumber`                    | `getPlateInfo`                                                                   | `'12ب345-11'`  |
+| [Motorcycle plate](https://nimaebra.github.io/valibot-ir/docs/motorcycle-plate/) | `vMotorcyclePlate` | `motorcyclePlate` | `isMotorcyclePlate`                | `getMotorcyclePlateInfo`                                                         | `'123-45678'`  |
+| [Persian text](https://nimaebra.github.io/valibot-ir/docs/persian-text/)         | `vPersianText`     | `persianText`     | `isPersianText`                    | `normalizeText`, `verifyAndNormalize`                                            | `'محمد‌رضا'`   |
 
 ### Crypto wallets
 
@@ -262,15 +280,19 @@ v.parse(vPersianText({ allowDigits: true, allowPunctuation: true }), 'پلاک �
 
 ## Options and error messages
 
-| Option             | Applies to                         | Default                                                            | Values / behavior                                                                                    |
-| ------------------ | ---------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `locale`           | All validators                     | `'fa'`                                                             | `'fa'` or `'en'` built-in error messages                                                             |
-| `message`          | All validators                     | `undefined`                                                        | Custom error message overriding `locale`                                                             |
-| `strictZero`       | `vMobile`, `mobile`                | `'optional'`                                                       | `'optional'` accepts `09...`, `9...`, `+989...`; `true` requires `09...`; `false` requires 10 digits |
-| `ticker`           | `vCryptoAddress`, `cryptoAddress`  | `undefined`                                                        | `'BTC'`, `'ETH'`, or `'TRX'`; omit to allow all three mainnets                                       |
-| `min`, `max`       | `vToman`, `vRial`, `vCurrencyRich` | `0` (`-MAX_SAFE_INTEGER` for `vCurrencyRich`) / `MAX_SAFE_INTEGER` | Inclusive bounds within `Number.MAX_SAFE_INTEGER`                                                    |
-| `allowDigits`      | `vPersianText`, `persianText`      | `false`                                                            | Accept Persian, Arabic, and ASCII digits                                                             |
-| `allowPunctuation` | `vPersianText`, `persianText`      | `false`                                                            | Accept `،؛؟«»….,;:!?()-`                                                                             |
+| Option               | Applies to                                          | Default                                                    | Values / behavior                                                                                                |
+| -------------------- | --------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `locale`             | All validators                                      | `'fa'`                                                     | `'fa'` or `'en'` built-in error messages                                                                         |
+| `message`            | All validators                                      | `undefined`                                                | Custom error message string or callback overriding `locale`                                                      |
+| `strictZero`         | `vMobile`, `mobile`                                 | `'optional'`                                               | `'optional'` accepts `09...`, `9...`, `+989...`, `00989...`; `true` requires `09...`; `false` requires 10 digits |
+| `allowSeparators`    | `vMobile`, `vLandline`, `vSayadId`, `vTrackingCode` | `false`                                                    | Ignore spaces and hyphens during validation                                                                      |
+| `strict`             | `vPostalCode`, `postalCode`                         | `false`                                                    | Apply stricter Iran Post digit rules                                                                             |
+| `allowHyphen`        | `vPostalCode`, `postalCode`                         | `false`                                                    | Allow `12345-67890` hyphenated postal codes                                                                      |
+| `allowInternational` | `vLandline`, `landline`                             | `false`                                                    | Accept `+98` and `0098` country prefixes on landlines                                                            |
+| `ticker`             | `vCryptoAddress`, `cryptoAddress`                   | `undefined`                                                | `'BTC'`, `'ETH'`, or `'TRX'`; omit to allow all three mainnets                                                   |
+| `min`, `max`         | `vToman`, `vRial`, `vCurrencyRich`, `vJalaliDate`   | `0` / `-MAX_SAFE_INTEGER` (amounts) or `undefined` (dates) | Inclusive numeric bounds for amounts, or inclusive Jalali date strings for `vJalaliDate`                         |
+| `allowDigits`        | `vPersianText`, `persianText`                       | `false`                                                    | Accept Persian, Arabic, and ASCII digits                                                                         |
+| `allowPunctuation`   | `vPersianText`, `persianText`                       | `false`                                                    | Accept `،؛؟«»….,;:!?()-`                                                                                         |
 
 In a `v.pipe(v.string(), action())` chain, pass type-error messages to the leading `v.string()`.
 
@@ -280,7 +302,8 @@ In a `v.pipe(v.string(), action())` chain, pass type-error messages to the leadi
 - **Validate before looking up metadata**: Prefix tables can be incomplete or outdated. A lookup can return `null`, an unknown classification, or `isValid: false`.
 - **Format does not prove ownership**: Prefixes and checksums cannot verify account existence, active SIM carriers, company registration, wallet balances, or postal deliverability.
 - **No network requests**: The library never downloads logo URLs or calls external services.
-- **Jalali leap years & dates**: Requires a four-digit year with consistent `/`, `.`, or `-` separators. Leap-year checks use an approximate 33-year cycle.
+- **Jalali leap years & dates**: Requires a four-digit year (`0001`–`3177`) with consistent `/`, `.`, or `-` separators. Leap-year checks and Gregorian conversion use Borkowski's exact algorithm.
+- **Format-only identifiers**: `vPassport`, `vPaymentId`, `vSayadId`, and `vTrackingCode` verify format only because no public client-side checksum exists.
 - **Safe numeric bounds**: Currency amounts must stay within `Number.MAX_SAFE_INTEGER`; decimals follow JavaScript number precision.
 - **Wallet normalization**: Convert crypto addresses to normalized ASCII before forwarding them to wallets or RPC calls.
 

@@ -1,3 +1,5 @@
+import type { BaseIssue, ErrorMessage } from 'valibot';
+
 const ERROR_MESSAGES = {
   fa: {
     persianText: 'متن فارسی نامعتبر است',
@@ -12,7 +14,12 @@ const ERROR_MESSAGES = {
     billId: 'شناسه قبض نامعتبر است',
     paymentId: 'شناسه پرداخت نامعتبر است',
     plateNumber: 'پلاک خودرو نامعتبر است',
+    motorcyclePlate: 'پلاک موتورسیکلت نامعتبر است',
+    sayadId: 'شناسه صیاد نامعتبر است',
+    trackingCode: 'کد رهگیری پستی نامعتبر است',
     date: 'تاریخ وارد شده نامعتبر است',
+    dateMin: 'تاریخ کمتر از حد مجاز است',
+    dateMax: 'تاریخ بیشتر از حد مجاز است',
     financial: 'شماره کارت یا شبا معتبر نیست',
     crypto: 'آدرس کیف پول معتبر نیست',
     currency: 'فرمت مبلغ وارد شده صحیح نیست',
@@ -32,7 +39,12 @@ const ERROR_MESSAGES = {
     billId: 'Invalid Bill ID',
     paymentId: 'Invalid Payment ID',
     plateNumber: 'Invalid License Plate',
+    motorcyclePlate: 'Invalid motorcycle license plate',
+    sayadId: 'Invalid Sayad cheque ID',
+    trackingCode: 'Invalid postal tracking code',
     date: 'Invalid Date',
+    dateMin: 'Date is before the minimum allowed date',
+    dateMax: 'Date is after the maximum allowed date',
     financial: 'Invalid Sheba (IBAN) number or card number',
     crypto: 'Invalid Wallet address',
     currency: 'Invalid currency format',
@@ -45,12 +57,14 @@ type Language = keyof typeof ERROR_MESSAGES;
 type Key = keyof (typeof ERROR_MESSAGES)['fa'];
 
 interface BaseOptions {
-  message?: string;
+  /** Custom error message string or Valibot message callback overriding `locale`. */
+  message?: ErrorMessage<BaseIssue<unknown>>;
+  /** Built-in error message locale (`'fa'` by default). */
   locale?: Language;
 }
 
-function getMessage(key: Key, options?: BaseOptions): string {
-  if (options?.message) {
+function getMessage(key: Key, options?: BaseOptions): ErrorMessage<BaseIssue<unknown>> {
+  if (options?.message !== undefined) {
     return options.message;
   }
 

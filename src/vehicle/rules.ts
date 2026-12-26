@@ -1,4 +1,5 @@
 import { PLATE_CITY_CODES } from './plateCityCodes.ts';
+import { MOTORCYCLE_CITY_CODES } from './motorcycleCityCodes.ts';
 import { verifyAndNormalize } from '../shared/normalize.ts';
 
 const ALL_PROVINCES: readonly {
@@ -18,6 +19,17 @@ export type PlateInfo = {
   isValid: boolean;
 } | null;
 
+/** Metadata resolved from an Iranian motorcycle license plate. */
+export type MotorcyclePlateInfo = {
+  province: string;
+  city: string;
+  cityCode: string;
+  serial: string;
+  formatted: string;
+  isValid: boolean;
+} | null;
+
+/** Look up province and city metadata for a car license plate. */
 export function getPlateInfo(plate: string): PlateInfo {
   const nPlate = verifyAndNormalize(plate).replace(/[\s-]/g, '');
   const regex = /^(\d{2})(الف|[A-Za-z]|(?=\p{Script=Arabic})\p{Letter})(\d{3})(\d{2})$/u;
@@ -58,6 +70,36 @@ export function getPlateInfo(plate: string): PlateInfo {
   return null;
 }
 
+/** Check whether a string is a valid Iranian car license plate. */
 export function isPlateNumber(plate: string): boolean {
   return getPlateInfo(plate) !== null;
+}
+
+/** Look up province, city, and formatted form for an Iranian motorcycle license plate. */
+export function getMotorcyclePlateInfo(plate: string): MotorcyclePlateInfo {
+  const cleaned = verifyAndNormalize(plate).replace(/[\s-]/g, '');
+  const match = cleaned.match(/^([1-9]\d{2})(\d{5})$/);
+  if (!match) return null;
+
+  const cityCode = match[1];
+  const serial = match[2];
+  if (!cityCode || !serial || serial === '00000') return null;
+
+  const codeNum = Number(cityCode);
+  const entry = MOTORCYCLE_CITY_CODES.find((range) => codeNum >= range.min && codeNum <= range.max);
+  if (!entry) return null;
+
+  return {
+    province: entry.province,
+    city: entry.city,
+    cityCode,
+    serial,
+    formatted: `${cityCode}-${serial}`,
+    isValid: true,
+  };
+}
+
+/** Check whether a string is a valid Iranian motorcycle license plate. */
+export function isMotorcyclePlate(plate: string): boolean {
+  return getMotorcyclePlateInfo(plate) !== null;
 }

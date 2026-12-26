@@ -4,29 +4,47 @@ export type Options = {
   message?: string;
   locale?: 'fa' | 'en';
   strictZero?: boolean;
+  allowSeparators?: boolean;
+  strict?: boolean;
+  allowHyphen?: boolean;
+  allowInternational?: boolean;
   ticker?: 'BTC' | 'ETH' | 'TRX';
-  min?: number;
-  max?: number;
+  min?: number | string;
+  max?: number | string;
   allowDigits?: boolean;
   allowPunctuation?: boolean;
 };
 
 export type Factory = (options: Options) => v.GenericSchema;
+export type ActionFactory = (
+  options: Options,
+) => v.BaseValidation<string, string, v.BaseIssue<string>>;
 
 export function createConfigure(normalizeDigitsFn: () => v.TransformAction<string, string>) {
-  return function configure(name: string, factory: Factory, options: Options, normalize: boolean) {
-    const base = factory(options);
-    const schema = normalize
-      ? v.pipe(v.string(), normalizeDigitsFn(), base as v.GenericSchema<string, string>)
-      : base;
+  return function configure(
+    name: string,
+    factory: Factory,
+    options: Options,
+    normalize: boolean,
+    actionPair?: { name: string; factory: (options: Options) => unknown },
+  ) {
+    const usePipe = normalize && Boolean(actionPair);
+    const schema = usePipe
+      ? v.pipe(
+          v.string(),
+          normalizeDigitsFn(),
+          actionPair!.factory(options) as v.PipeItem<string, string, v.BaseIssue<unknown>>,
+        )
+      : factory(options);
     const args = Object.entries(options)
       .map(([key, value]) => '  ' + key + ': ' + JSON.stringify(value) + ',')
       .join('\n');
-    const call = name + '({\n' + args + '\n})';
-    const expression = normalize
+    const callee = usePipe ? actionPair!.name : name;
+    const call = callee + '({\n' + args + '\n})';
+    const expression = usePipe
       ? 'v.pipe(\n  v.string(),\n  normalizeDigits(),\n  ' + call.replaceAll('\n', '\n  ') + ',\n)'
       : call;
-    const imports = normalize ? [name, 'normalizeDigits'] : [name];
+    const imports = usePipe ? [actionPair!.name, 'normalizeDigits'] : [name];
     return { schema, expression, imports, source: moduleSource(imports, expression) };
   };
 }

@@ -130,15 +130,23 @@ export function HomeWorkbench({ lang, guideUrl }: HomeWorkbenchProps) {
       };
     }
 
+    const actionName =
+      preset === 'national' ? 'nationalCode' : preset === 'card' ? 'financial' : 'jalaliDate';
+    const actionFn =
+      preset === 'national'
+        ? ir.nationalCode({ locale: lang })
+        : preset === 'card'
+          ? ir.financial({ locale: lang })
+          : ir.jalaliDate({ locale: lang });
     const baseSchema =
       preset === 'national'
         ? ir.vNationalCode({ locale: lang })
         : preset === 'card'
           ? ir.vFinancial({ locale: lang })
           : ir.vJalaliDate({ locale: lang });
-    const schema = normalize ? v.pipe(v.string(), ir.normalizeDigits(), baseSchema) : baseSchema;
+    const schema = normalize ? v.pipe(v.string(), ir.normalizeDigits(), actionFn) : baseSchema;
     const res = v.safeParse(schema, activeValue);
-    const fnName = meta.schema;
+    const fnName = normalize ? actionName : meta.schema;
     const codeLines = [
       "import * as v from 'valibot';",
       `import { ${fnName}${normalize ? ', normalizeDigits' : ''} } from 'valibot-ir';`,

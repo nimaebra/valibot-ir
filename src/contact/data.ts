@@ -20,6 +20,8 @@ export const MOBILE_OPERATORS = {
       '0992',
       '0993',
       '0994',
+      '0995',
+      '0996',
     ],
   },
   Irancell: {
@@ -27,12 +29,15 @@ export const MOBILE_OPERATORS = {
     logo: 'irancell.svg',
     prefixes: [
       '0930',
+      '0931',
       '0933',
+      '0934',
       '0935',
       '0936',
       '0937',
       '0938',
       '0939',
+      '0900',
       '0901',
       '0902',
       '0903',
@@ -44,4 +49,5 @@ export const MOBILE_OPERATORS = {
   Rightel: { label: 'رایتل', logo: 'rightel.svg', prefixes: ['0920', '0921', '0922', '0923'] },
   Shatel: { label: 'شاتل موبایل', logo: 'shatel.svg', prefixes: ['0998'] },
   Taliya: { label: 'تالیا', logo: 'taliya.svg', prefixes: ['0932'] },
+  Samantel: { label: 'سامانتل', logo: '', prefixes: ['0999'] },
 } as const;

@@ -24,10 +24,15 @@ assert.equal(new Set(rules.map(slug)).size, rules.length);
 
 const documented = new Set([
   'normalizeDigits',
+  'persianDigits',
   'normalizeText',
+  'normalizePersianText',
+  'normalizeInput',
   'preprocessNumber',
   'toEnglishDigits',
+  'toPersianDigits',
   'verifyAndNormalize',
+  'normalizePersian',
 ]);
 
 const baseDir = targetArg ? resolve(targetArg, '..', '..', '..') : resolve('website');
@@ -41,7 +46,25 @@ try {
     const factory = ir[rule.schema] as (options: Options) => v.GenericSchema;
     for (const locale of languages) {
       const settings: Options = { locale };
-      if (rule.schema === 'vMobile') settings.strictZero = false;
+      if (rule.schema === 'vMobile') {
+        settings.strictZero = false;
+        settings.allowSeparators = true;
+      }
+      if (rule.schema === 'vPostalCode') {
+        settings.strict = true;
+        settings.allowHyphen = true;
+      }
+      if (rule.schema === 'vLandline') {
+        settings.allowInternational = true;
+        settings.allowSeparators = true;
+      }
+      if (rule.schema === 'vSayadId' || rule.schema === 'vTrackingCode') {
+        settings.allowSeparators = true;
+      }
+      if (rule.schema === 'vJalaliDate') {
+        settings.min = '1400/01/01';
+        settings.max = '1410/12/29';
+      }
       if (rule.schema === 'vPersianText') {
         settings.allowDigits = true;
         settings.allowPunctuation = true;
@@ -52,11 +75,20 @@ try {
       }
       if (rule.schema === 'vCryptoAddress') settings.ticker = 'TRX';
 
+      const actionName = action(rule);
+      const actionPair =
+        rule.schema !== 'vBillPayment' && actionName in ir
+          ? {
+              name: actionName,
+              factory: ir[actionName] as (options: Options) => unknown,
+            }
+          : undefined;
       const configured = configure(
         rule.schema,
         factory,
         settings,
         rule.group !== 'amounts' && rule.schema !== 'vBillPayment',
+        actionPair,
       );
       writeFileSync(join(examples, `explore-${slug(rule)}-${locale}.mts`), configured.source);
 
@@ -85,7 +117,13 @@ try {
     const mobileFactory = ir.vMobile as (options: Options) => v.GenericSchema;
     const nationalFactory = ir.vNationalCode as (options: Options) => v.GenericSchema;
     const { schema, source } = objectSchema([
-      { key: 'phone', config: configure('vMobile', mobileFactory, { locale }, true) },
+      {
+        key: 'phone',
+        config: configure('vMobile', mobileFactory, { locale }, true, {
+          name: 'mobile',
+          factory: ir.mobile as (options: Options) => unknown,
+        }),
+      },
       {
         key: 'nationalCode',
         config: configure('vNationalCode', nationalFactory, { locale }, false),

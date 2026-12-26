@@ -25,7 +25,7 @@ import {
   parseSettings,
   type RuleSettingsState,
 } from './OptionControls';
-import { groups, ruleBySchema, rules, type Language } from '@/lib/catalog';
+import { action, groups, ruleBySchema, rules, type Language } from '@/lib/catalog';
 import { configure, objectSchema, type Factory } from '@/lib/configuration';
 
 interface FormFieldRow {
@@ -93,15 +93,29 @@ export function FormBuilder({ lang }: { lang: Language }) {
     const form = blocked
       ? undefined
       : objectSchema(
-          perRow.map(({ row, key, parsed }) => ({
-            key,
-            config: configure(
-              row.schemaName,
-              ir[row.schemaName as keyof typeof ir] as Factory,
-              parsed.options,
-              parsed.normalize,
-            ),
-          })),
+          perRow.map(({ row, key, parsed }) => {
+            const ruleMeta = ruleBySchema(row.schemaName)!;
+            const actionName = action(ruleMeta);
+            const actionPair =
+              row.schemaName !== 'vBillPayment' && actionName in ir
+                ? {
+                    name: actionName,
+                    factory: ir[actionName as keyof typeof ir] as (
+                      options: ir.BaseOptions,
+                    ) => unknown,
+                  }
+                : undefined;
+            return {
+              key,
+              config: configure(
+                row.schemaName,
+                ir[row.schemaName as keyof typeof ir] as Factory,
+                parsed.options,
+                parsed.normalize,
+                actionPair,
+              ),
+            };
+          }),
         );
 
     const parseResult =

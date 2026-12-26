@@ -8,15 +8,18 @@ const cases = [
   [ir.legalEntityId, ir.vLegalEntityId, ir.isShenaseMelli, '10100448712'],
   [ir.passport, ir.vPassport, ir.isPassport, 'A12345678'],
   [ir.cardNumber, ir.vCardNumber, ir.isCardNumber, '6274-1219-4006-7465'],
+  [ir.sayadId, ir.vSayadId, ir.isSayadId, '1234567890123456'],
   [ir.financial, ir.vFinancial, ir.isFinancialValue, '6274121940067465'],
   [ir.sheba, ir.vSheba, ir.isSheba, 'ir330620000000202901868005'],
   [ir.mobile, ir.vMobile, ir.isIranianMobile, '۰۹١۲۱۲۳۴۵۶۷'],
   [ir.postalCode, ir.vPostalCode, ir.isPostalCode, '1111112345'],
   [ir.landline, ir.vLandline, ir.isLandline, '02112345678'],
+  [ir.trackingCode, ir.vTrackingCode, ir.isTrackingCode, '123456789012345678901234'],
   [ir.billId, ir.vBillId, ir.isBillIdValid, '7069335002224'],
   [ir.paymentId, ir.vPaymentId, ir.isPaymentId, '139540469'],
   [ir.jalaliDate, ir.vJalaliDate, ir.isJalaliDate, '۱۴۰۳/۱۲/۳۰'],
   [ir.plateNumber, ir.vPlateNumber, ir.isPlateNumber, '12ب345-11'],
+  [ir.motorcyclePlate, ir.vMotorcyclePlate, ir.isMotorcyclePlate, '123-45678'],
   [ir.cryptoAddress, ir.vCryptoAddress, ir.isCryptoAddress, 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'],
 ] as const;
 for (const [action, schema, check, input] of cases) {
@@ -79,4 +82,19 @@ it('infers public inputs and outputs', () => {
 it('recognizes localized digits for address checks without changing the source', () => {
   const trx = 'TR۷NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
   expect(v.parse(ir.vCryptoAddress({ ticker: 'TRX' }), trx)).toBe(trx);
+});
+it('supports new transforms and dynamic ErrorMessage callbacks', () => {
+  expect(v.parse(ir.normalizeInput(ir.vMobile()), '۰۹۱۲۱۲۳۴۵۶۷')).toBe('09121234567');
+  expect(v.parse(v.pipe(v.string(), ir.persianDigits()), '0912')).toBe('۰۹۱۲');
+  expect(v.parse(v.pipe(v.string(), ir.normalizePersianText()), '  سَـلام  كريم  ')).toBe(
+    'سلام کریم',
+  );
+  expect(v.parse(v.pipe(v.string(), ir.toGregorianDate()), '1404/01/01').toISOString()).toBe(
+    '2025-03-21T00:00:00.000Z',
+  );
+  const res = v.safeParse(
+    ir.vNationalCode({ message: (issue) => `invalid:${String(issue.input)}` }),
+    '123',
+  );
+  expect(res.issues?.[0]?.message).toBe('invalid:123');
 });

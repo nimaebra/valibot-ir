@@ -29,22 +29,38 @@ try {
   assert(pkg);
   assert.equal(pkg.name, 'valibot-ir');
   console.log('Packed archive integrity:', pkg.integrity);
-  const expected = [
+  const topLevel = new Set([
     'LICENSE',
     'MIGRATION.md',
     'README.md',
     'README.fa.md',
     'package.json',
-    'dist/index.cjs',
-    'dist/index.mjs',
-    'dist/index.d.cts',
-    'dist/index.d.mts',
+  ]);
+  const packedPaths = new Set(pkg.files.map((file) => file.path));
+  const entrypoints = [
+    'index',
+    'shared',
+    'identity',
+    'contact',
+    'banking',
+    'billing',
+    'currency',
+    'date',
+    'vehicle',
+    'text',
+    'crypto',
   ];
-  assert.deepEqual(
-    pkg.files.map((file) => file.path).sort(),
-    expected.sort(),
-    'Unexpected npm contents',
-  );
+  for (const name of entrypoints) {
+    for (const ext of ['cjs', 'mjs', 'd.cts', 'd.mts']) {
+      assert(packedPaths.has(`dist/${name}.${ext}`), `Missing dist/${name}.${ext} in npm package`);
+    }
+  }
+  for (const filePath of packedPaths) {
+    assert(
+      topLevel.has(filePath) || filePath.startsWith('dist/'),
+      `Unexpected file in npm package: ${filePath}`,
+    );
+  }
   writeFileSync(
     join(dir, 'package.json'),
     JSON.stringify({ name: 'package-smoke-test', private: true }),
@@ -59,12 +75,22 @@ try {
   ]);
   const consumer = `
 import * as ir from 'valibot-ir'
+import { vNationalCode } from 'valibot-ir/identity'
+import { vSayadId } from 'valibot-ir/banking'
+import { vTrackingCode } from 'valibot-ir/contact'
+import { jalaliToGregorian } from 'valibot-ir/date'
+import { vMotorcyclePlate } from 'valibot-ir/vehicle'
 import * as v from 'valibot'
 const label:string=v.parse(ir.vPersianText({allowDigits:true}),'پلاک ۱۲')
 if(label!=='پلاک ۱۲'||ir.isPersianText(label))throw Error('Incorrect Persian text validation')
 if(!v.is(v.pipe(v.string(),ir.persianText({allowPunctuation:true})),'سلام، خوبی؟'))throw Error('Invalid punctuation')
-const value:string=v.parse(ir.vNationalCode(),'۱۲۳۴۵۶۷۸۹۱')
+const value:string=v.parse(vNationalCode(),'۱۲۳۴۵۶۷۸۹۱')
 if(value!=='۱۲۳۴۵۶۷۸۹۱')throw Error('Unexpected output')
+if(!v.is(vSayadId(),'1234567890123456'))throw Error('Invalid Sayad ID')
+if(!v.is(vTrackingCode(),'123456789012345678901234'))throw Error('Invalid tracking code')
+if(!v.is(vMotorcyclePlate(),'123-45678'))throw Error('Invalid motorcycle plate')
+const g=jalaliToGregorian('1404/01/01')
+if(!g||g.year!==2025||g.month!==3||g.day!==21)throw Error('Invalid Jalali conversion')
 const schema=v.pipe(v.string(),ir.normalizeDigits(),ir.mobile())
 if(v.parse(schema,'۰۹۱۲۱۲۳۴۵۶۷')!=='09121234567')throw Error('Normalization failed')
 const amount:number=v.parse(ir.vToman(),'۱۲۳')
@@ -77,6 +103,8 @@ const operator:ir.OperatorInfo=ir.getMobileOperator('+989121234567')
 if(operator?.name!=='MCI')throw Error('Missing metadata')
 const normalized:string=v.parse(ir.preprocessNumber(ir.vMobile()),'۰۹۱۲۱۲۳۴۵۶۷')
 if(normalized!=='09121234567')throw Error('Preprocessing failed')
+const normalized2:string=v.parse(ir.normalizeInput(ir.vMobile()),'۰۹۱۲۱۲۳۴۵۶۷')
+if(normalized2!=='09121234567')throw Error('normalizeInput failed')
 // @ts-expect-error Only supported networks can be selected.
 ir.vCryptoAddress({ticker:'XYZ'})
 // @ts-expect-error String validation cannot follow a number schema.
@@ -95,18 +123,23 @@ v.pipe(v.number(),ir.nationalCode())
     'test.cts',
   ]);
   for (const ext of ['mjs', 'cjs']) run(process.execPath, ['test.' + ext]);
-  const result = await build({
-    stdin: { contents: "export {nationalCode} from 'valibot-ir'", resolveDir: dir },
-    bundle: true,
-    format: 'esm',
-    external: ['valibot'],
-    write: false,
-    metafile: true,
-  });
-  const [bundle] = result.outputFiles;
-  assert(bundle);
-  assert.doesNotMatch(bundle.text, /Pasargad|Tehran Municipality|keccak|cdn\.jsdelivr/);
-  assert(bundle.text.length < 10000, 'Unexpected size for nationalCode');
+  for (const specifier of ['valibot-ir', 'valibot-ir/identity']) {
+    const result = await build({
+      stdin: { contents: `export {nationalCode} from '${specifier}'`, resolveDir: dir },
+      bundle: true,
+      format: 'esm',
+      external: ['valibot'],
+      write: false,
+      metafile: true,
+    });
+    const [bundle] = result.outputFiles;
+    assert(bundle);
+    assert.doesNotMatch(
+      bundle.text,
+      /Pasargad|Tehran Municipality|keccak|cdn\.jsdelivr|تهران مرکزی/,
+    );
+    assert(bundle.text.length < 10000, `Unexpected size for nationalCode from ${specifier}`);
+  }
   console.log('Package tests passed for Valibot ' + version);
 } finally {
   rmSync(dir, { recursive: true, force: true });
