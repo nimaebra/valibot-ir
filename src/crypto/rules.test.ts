@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { isCryptoAddress, getCryptoInfo } from './rules.ts';
-import { vCryptoAddress } from './actions.ts';
-import { safeParse } from 'valibot';
+import { cryptoAddress, vCryptoAddress } from './actions.ts';
+import { pipe, safeParse, string } from 'valibot';
 
 describe('Crypto Validations', () => {
   it('should validate TRC20 (Tron) addresses correctly', () => {
@@ -15,10 +15,15 @@ describe('Crypto Validations', () => {
     expect(info?.network).toBe('TRC20');
     expect(info?.isValid).toBe(true);
 
-    const invalidChecksumTrx = 'TR7NHqjeKQaGTCi8q8ZY4pL8otSzgjLj6t';
-    expect(isCryptoAddress(invalidChecksumTrx)).toBe(false);
-    expect(isCryptoAddress(invalidChecksumTrx, 'TRX')).toBe(false);
-    expect(getCryptoInfo(invalidChecksumTrx)?.isValid).toBe(false);
+    const invalidTrx = 'TR7NHqjeKQaGTCi8q8ZY4pL8otSzgjLj6t';
+    expect(isCryptoAddress(invalidTrx)).toBe(false);
+    expect(isCryptoAddress(invalidTrx, 'TRX')).toBe(false);
+    expect(getCryptoInfo(invalidTrx)?.isValid).toBe(false);
+
+    expect(isCryptoAddress('TR۷NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', 'TRX')).toBe(true);
+    expect(isCryptoAddress('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6', 'TRX')).toBe(false); // 33 chars
+    expect(isCryptoAddress('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t0', 'TRX')).toBe(false); // 35 chars
+    expect(isCryptoAddress('T000000000000000000000000000000000', 'TRX')).toBe(false); // non-base58
   });
 
   it('should validate ERC20 (Ethereum) addresses correctly', () => {
@@ -56,6 +61,13 @@ describe('Crypto Validations', () => {
     expect(isCryptoAddress(invalidMixedCaseEth)).toBe(false);
     expect(isCryptoAddress(invalidMixedCaseEth, 'ETH')).toBe(false);
     expect(getCryptoInfo(invalidMixedCaseEth)?.isValid).toBe(false);
+
+    expect(isCryptoAddress('0x0000000000000000000000000000000000000000', 'ETH')).toBe(true);
+    expect(isCryptoAddress('0X0000000000000000000000000000000000000000', 'ETH')).toBe(false);
+    expect(isCryptoAddress('0x000000000000000000000000000000000000000', 'ETH')).toBe(false);
+    expect(isCryptoAddress('0x00000000000000000000000000000000000000000', 'ETH')).toBe(false);
+    expect(isCryptoAddress('0xzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz', 'ETH')).toBe(false);
+    expect(isCryptoAddress('0x000000000000000000000000000000000000000۰', 'ETH')).toBe(true);
   });
 
   it('should validate Bitcoin addresses correctly', () => {
@@ -111,6 +123,13 @@ describe('Crypto Validations', () => {
     expect(isCryptoAddress(invalidLength39)).toBe(false);
     expect(isCryptoAddress(invalidLength40)).toBe(false);
     expect(isCryptoAddress(invalidLength41)).toBe(false);
+
+    // Uppercase bech32 is valid; mixed-case is invalid per BIP-173
+    expect(isCryptoAddress('BC1QXY2KGDYGJRSQTZQ2N0YRF2493P83KKFJHX0WLH', 'BTC')).toBe(true);
+    expect(isCryptoAddress('Bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh', 'BTC')).toBe(false);
+    expect(isCryptoAddress('bc1' + 'q'.repeat(90), 'BTC')).toBe(false); // > 90 chars
+    expect(isCryptoAddress('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLz', 'BTC')).toBe(false); // bad P2SH
+    expect(isCryptoAddress('1111111111111111111114oLvT2', 'BTC')).toBe(true); // valid zero hash160
   });
 
   it('should reject invalid addresses', () => {
@@ -152,5 +171,14 @@ describe('Crypto Validations', () => {
     expect(safeParse(btcSchema, validBtc).success).toBe(true);
     expect(safeParse(btcSchema, validTrx).success).toBe(false);
     expect(safeParse(btcSchema, invalidBtc).success).toBe(false);
+
+    expect(
+      safeParse(pipe(string(), cryptoAddress({ ticker: 'ETH', locale: 'en' })), validTrx)
+        .issues?.[0]?.message,
+    ).toBe('Invalid Wallet address');
+    expect(
+      safeParse(pipe(string(), cryptoAddress({ message: 'bad-wallet' })), 'nope').issues?.[0]
+        ?.message,
+    ).toBe('bad-wallet');
   });
 });

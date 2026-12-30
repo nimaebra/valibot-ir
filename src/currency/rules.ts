@@ -41,6 +41,7 @@ const NUM_WORDS: Record<string, number> = {
   هشتصد: 800,
   نهصد: 900,
   هزار: 1_000,
+  یکهزار: 1_000,
   یکہزار: 1_000,
   میلیون: 1_000_000,
   ملیون: 1_000_000,
@@ -69,9 +70,9 @@ const HUNDREDS = ['', 'صد', 'دویست', 'سیصد', 'چهارصد', 'پان�
 const SCALES = ['', 'هزار', 'میلیون', 'میلیارد', 'تریلیون', 'کوادریلیون'];
 
 function numericAmount(text: string): number | null {
-  if (!/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+  if (!/^[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?|\.\d+)$/.test(text)) return null;
   const amount = Number(text.replaceAll(',', ''));
-  return amount;
+  return amount === 0 ? 0 : amount;
 }
 
 export function transformToCurrency(input: string | number): number | null {
@@ -80,7 +81,10 @@ export function transformToCurrency(input: string | number): number | null {
 }
 
 function parseAmount(input: string | number): number | null {
-  if (typeof input === 'number') return Number.isFinite(input) ? input : null;
+  if (typeof input === 'number') {
+    if (!Number.isFinite(input)) return null;
+    return input === 0 ? 0 : input;
+  }
   const text = verifyAndNormalize(input)
     .replaceAll('\u200c', ' ')
     .trim()
@@ -112,11 +116,12 @@ function parseAmount(input: string | number): number | null {
     const word = Object.hasOwn(NUM_WORDS, token) ? NUM_WORDS[token] : undefined;
     const value = word ?? numericAmount(token);
     if (value === null || value < 0 || (previousNumeric && word === undefined)) return null;
+    const hadConjunction = conjunction;
     previousNumeric = word === undefined;
     conjunction = false;
     // Only named scales multiply the current group. Zero is an explicit coefficient.
     if (word !== undefined && word >= 1000) {
-      if (word >= previousScale) return null;
+      if (word >= previousScale || (hadConjunction && block !== undefined)) return null;
       previousScale = word;
       total += (block ?? 1) * word;
       block = undefined;
@@ -134,8 +139,8 @@ function parseAmount(input: string | number): number | null {
     block = (block ?? 0) + addend;
   }
   const amount = total + (block ?? 0);
-
-  return negative ? -amount : amount;
+  const signed = negative ? -amount : amount;
+  return signed === 0 ? 0 : signed;
 }
 
 function wordAt(words: readonly string[], index: number): string {
@@ -218,14 +223,16 @@ export function tomanToRial(amount: number | string): number | null {
   const value = transformToCurrency(amount);
   if (value === null) return null;
   const rial = value * 10;
-  return Math.abs(rial) <= Number.MAX_SAFE_INTEGER ? rial : null;
+  if (Math.abs(rial) > Number.MAX_SAFE_INTEGER) return null;
+  return rial === 0 ? 0 : rial;
 }
 
 /** Convert a Rial amount (number, grouped string, or Persian words) to Toman. */
 export function rialToToman(amount: number | string): number | null {
   const value = transformToCurrency(amount);
   if (value === null) return null;
-  return value / 10;
+  const toman = value / 10;
+  return toman === 0 ? 0 : toman;
 }
 
 /** Format an amount with thousands separators and optional locale/unit label. */

@@ -67,7 +67,7 @@ export interface TrackingCodeValidationOptions {
 
 /** Look up mobile operator metadata by the number prefix (cannot confirm MNP carrier). */
 export function getMobileOperator(mobile: string): OperatorInfo {
-  const normalized = verifyAndNormalize(mobile);
+  const normalized = verifyAndNormalize(mobile).replace(/[ -]/g, '');
   let prefix = '';
   if (normalized.startsWith('09')) {
     prefix = normalized.substring(0, 4);
@@ -144,7 +144,7 @@ export function getPostalCodeInfo(code: string): PostalCodeInfo {
 
 /** Look up province and city metadata by Iranian landline area code. */
 export function getLandlineInfo(number: string): LandlineInfo {
-  const normalized = verifyAndNormalize(number);
+  const normalized = verifyAndNormalize(number).replace(/[ -]/g, '');
 
   let prefix = '';
   if (normalized.startsWith('0098')) {
@@ -157,6 +157,7 @@ export function getLandlineInfo(number: string): LandlineInfo {
     prefix = '0' + normalized.substring(3, 5);
   }
 
+  if (!Object.hasOwn(LANDLINE_PREFIXES, prefix)) return null;
   const locations: Readonly<Record<string, LandlineInfo>> = LANDLINE_PREFIXES;
   const location = locations[prefix];
   return location ? { ...location } : null;
@@ -168,7 +169,7 @@ export function isIranianMobile(
   { strictZero = 'optional', allowSeparators = false }: MobileValidationOptions = {},
 ): boolean {
   const normalized = verifyAndNormalize(mobile);
-  const cleaned = allowSeparators ? normalized.replace(/[\s-]/g, '') : normalized;
+  const cleaned = allowSeparators ? normalized.replace(/[ -]/g, '') : normalized;
   if (strictZero === true) return MOBILE_STRICT_RE.test(cleaned);
   if (strictZero === false) return MOBILE_SHORT_RE.test(cleaned);
   return MOBILE_OPTIONAL_RE.test(cleaned);
@@ -194,7 +195,7 @@ export function isLandline(
   { allowInternational = false, allowSeparators = false }: LandlineValidationOptions = {},
 ): boolean {
   const normalized = verifyAndNormalize(code);
-  let cleaned = allowSeparators ? normalized.replace(/[\s-]/g, '') : normalized;
+  let cleaned = allowSeparators ? normalized.replace(/[ -]/g, '') : normalized;
   if (allowInternational) {
     if (/^\+98\d{10}$/.test(cleaned)) {
       cleaned = '0' + cleaned.slice(3);
@@ -217,7 +218,7 @@ export function isTrackingCode(
   { allowSeparators = false }: TrackingCodeValidationOptions = {},
 ): boolean {
   const normalized = verifyAndNormalize(code);
-  const cleaned = allowSeparators ? normalized.replace(/[\s-]/g, '') : normalized;
+  const cleaned = allowSeparators ? normalized.replace(/[ -]/g, '') : normalized;
   if (!/^\d{24}$/.test(cleaned)) return false;
   return !/^(\d)\1+$/.test(cleaned);
 }

@@ -29,7 +29,7 @@ export function vBillPayment(options?: BaseOptions) {
     v.forward(
       v.partialCheck(
         [['billId'], ['paymentId']],
-        ({ paymentId, billId }) => isPaymentIdValid(paymentId, billId),
+        ({ paymentId, billId }) => !isBillIdValid(billId) || isPaymentIdValid(paymentId, billId),
         getMessage('paymentId', options),
       ),
       ['paymentId'],

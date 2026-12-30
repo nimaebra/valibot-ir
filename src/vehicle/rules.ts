@@ -37,9 +37,11 @@ export function getPlateInfo(plate: string): PlateInfo {
 
   if (!match) return null;
 
+  const left = match[1];
   const letter = match[2];
+  const right = match[3];
   const cityCode = match[4];
-  if (!letter || !cityCode) return null;
+  if (!left || !letter || !right || !cityCode || left === '00' || right === '000') return null;
 
   for (const provinceData of ALL_PROVINCES) {
     const codeEntry = provinceData.codes.find((c) => {

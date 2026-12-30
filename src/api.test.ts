@@ -78,6 +78,21 @@ it('infers public inputs and outputs', () => {
     formatted: string;
     text: string;
   }>();
+  expectTypeOf<v.InferOutput<ReturnType<typeof ir.vJalaliDate>>>().toEqualTypeOf<string>();
+  const rangedDate = ir.vJalaliDate({ min: '1400/01/01' });
+  expectTypeOf<v.InferInput<typeof rangedDate>>().toEqualTypeOf<string>();
+  expectTypeOf<v.InferOutput<typeof rangedDate>>().toEqualTypeOf<string>();
+  const gregorian = v.pipe(v.string(), ir.toGregorianDate());
+  expectTypeOf<v.InferInput<typeof gregorian>>().toEqualTypeOf<string>();
+  expectTypeOf<v.InferOutput<typeof gregorian>>().toEqualTypeOf<Date>();
+  const billPayment = ir.vBillPayment();
+  expectTypeOf<v.InferOutput<typeof billPayment>>().toEqualTypeOf<{
+    billId: string;
+    paymentId: string;
+  }>();
+  expect(v.is(rangedDate, '1403/01/01')).toBe(true);
+  expect(v.parse(gregorian, '1404/01/01')).toBeInstanceOf(Date);
+  expect(v.is(billPayment, { billId: '7069335002224', paymentId: '139540469' })).toBe(true);
 });
 it('recognizes localized digits for address checks without changing the source', () => {
   const trx = 'TR۷NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';

@@ -248,6 +248,21 @@ export function gregorianToJalali(
 
   const jdn = gregorianToJdn(gy, gm, gd);
   let jy = gy - 621;
+
+  if (jy === 3178) {
+    const prevCal = jalCal(3177);
+    if (!prevCal) return null;
+    let k = jdn - gregorianToJdn(prevCal.gy, 3, prevCal.march);
+    const maxDays = prevCal.leap === 0 ? 366 : 365;
+    if (k < 0 || k >= maxDays) return null;
+    if (k <= 185) {
+      return { year: 3177, month: 1 + div(k, 31), day: mod(k, 31) + 1 };
+    }
+    k -= 186;
+    return { year: 3177, month: 7 + div(k, 30), day: mod(k, 30) + 1 };
+  }
+
+  if (jy < 1 || jy > 3177) return null;
   const cal = jalCal(jy);
   if (!cal) return null;
 
@@ -263,6 +278,7 @@ export function gregorianToJalali(
   }
 
   jy -= 1;
+  if (jy < 1) return null;
   k += 179;
   if (cal.leap === 1) k += 1;
   const prevCal = jalCal(jy);

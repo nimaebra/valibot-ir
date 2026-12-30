@@ -1,6 +1,6 @@
 {
   "name": "valibot-ir",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Iranian identifiers, banking, phone numbers, Jalali dates and metadata for Valibot",
   "license": "MIT",
   "repository": {
@@ -147,6 +147,7 @@
     "hooks:install": "husky",
     "build": "tsdown",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "pnpm lint --fix",
     "format": "prettier --write .",
@@ -170,17 +171,19 @@
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/types": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "jiti": "^2.7.0",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
-    "tsdown": "^0.23.12",
+    "tsdown": "^0.23.13",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0",
+    "typescript-eslint": "^8.79.0",
     "valibot": "^1.6.0",
     "vitest": "^5.1.2"
   },

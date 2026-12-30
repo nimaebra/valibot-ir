@@ -57,7 +57,7 @@ describe('Persian text', () => {
     }
   });
 
-  it.each(['آرش', 'رؤیا', 'مسئول', 'آب‌وهوا'])(
+  it.each(['آرش', 'رؤیا', 'مسئول', 'آب‌وهوا', 'مدرسۀ'])(
     'accepts equivalent spellings of %s without rewriting them',
     (name) => {
       const input = name.normalize('NFD');
@@ -67,6 +67,15 @@ describe('Persian text', () => {
       expect(v.parse(v.pipe(v.string(), persianText()), input)).toBe(input);
     },
   );
+
+  it('rejects ZWNJ adjacent to spaces, digits, or punctuation', () => {
+    const options = { allowDigits: true, allowPunctuation: true };
+    for (const input of ['علی \u200cرضا', 'علی\u200c رضا', 'پلاک\u200c۱۲', 'سلام\u200c، خوبی']) {
+      expect(isPersianText(input, options)).toBe(false);
+    }
+    expect(isPersianText('آ')).toBe(true);
+    expect(isPersianText('  محمد\u200cرضا  ')).toBe(true);
+  });
 
   it('only normalizes when requested', () => {
     const text = 'كيان ۱۲';

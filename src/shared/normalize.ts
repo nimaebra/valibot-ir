@@ -26,6 +26,7 @@ export function verifyAndNormalize(value: string): string {
  */
 export function normalizePersian(value: string): string {
   return toEnglishDigits(value)
+    .normalize('NFC')
     .replaceAll('ي', 'ی')
     .replaceAll('ى', 'ی')
     .replaceAll('ك', 'ک')
@@ -33,5 +34,5 @@ export function normalizePersian(value: string): string {
     .replace(/\u200c+/g, '\u200c')
     .replace(/[ \t]*\u200c[ \t]*/g, '\u200c')
     .replace(/[ \t]+/g, ' ')
-    .trim();
+    .replace(/^[\s\u200c]+|[\s\u200c]+$/g, '');
 }
