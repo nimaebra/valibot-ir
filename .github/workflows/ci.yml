@@ -22,6 +22,14 @@ jobs:
       - uses: pnpm/action-setup@v6
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - run: pnpm test:coverage
+        if: matrix.valibot == '1'
+      - uses: codecov/codecov-action@v5
+        if: matrix.valibot == '1'
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false
       - run: pnpm site:build
         if: matrix.valibot == '1'
       - run: node scripts/site/pages.ts --test

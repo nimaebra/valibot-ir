@@ -16,7 +16,7 @@ function calculateBillCheckDigit(code: string): number {
 
 export function isBillIdValid(billId: string): boolean {
   const nBill = verifyAndNormalize(billId);
-  if (!/^\d{6,13}$/.test(nBill)) return false;
+  if (!/^\d{6,13}$/.test(nBill) || /^0+$/.test(nBill)) return false;
   const checkDigit = parseInt(nBill.slice(-1));
   const core = nBill.slice(0, -1);
   return calculateBillCheckDigit(core) === checkDigit;
@@ -25,7 +25,7 @@ export function isBillIdValid(billId: string): boolean {
 export function isPaymentIdValid(paymentId: string, billId: string): boolean {
   const nPay = verifyAndNormalize(paymentId);
   const nBill = verifyAndNormalize(billId);
-  if (!/^\d{6,13}$/.test(nPay) || !isBillIdValid(nBill)) return false;
+  if (!/^\d{6,13}$/.test(nPay) || /^0+$/.test(nPay) || !isBillIdValid(nBill)) return false;
 
   const payCheckDigit1 = parseInt(nPay.slice(-2, -1));
   const payCore1 = nPay.slice(0, -2);
@@ -50,7 +50,7 @@ export function getBillInfo(billId: string, paymentId?: string): BillInfo {
 
   const typeDigit = parseInt(nBill.slice(-2, -1));
   const types: Readonly<Record<number, NonNullable<BillInfo>['type']>> = BILL_TYPES;
-  const typeInfo = types[typeDigit] || {
+  const typeInfo = (Object.hasOwn(BILL_TYPES, typeDigit) ? types[typeDigit] : undefined) || {
     label: 'نامشخص',
     slug: 'unknown',
     color: '#333',
@@ -82,5 +82,6 @@ export function getBillInfo(billId: string, paymentId?: string): BillInfo {
 }
 /** Check only the format when a bill ID is unavailable. */
 export function isPaymentId(value: string) {
-  return /^\d{6,13}$/.test(verifyAndNormalize(value));
+  const normalized = verifyAndNormalize(value);
+  return /^\d{6,13}$/.test(normalized) && !/^0+$/.test(normalized);
 }

@@ -39,6 +39,7 @@ export function getBankInfo(cardNumber: string): BankInfo {
 
   if (/^\d{6,16}$/.test(normalized)) {
     const bin = Number(normalized.substring(0, 6));
+    if (!Object.hasOwn(BANKS, bin)) return null;
     const banks: Readonly<Record<number, Omit<NonNullable<BankInfo>, 'formatted'>>> = BANKS;
     const bank = banks[bin];
     if (bank) {
@@ -75,7 +76,7 @@ export function isCardNumber(code: string): boolean {
 export function formatCardNumber(card: string, separator = '-'): string {
   const normalized = verifyAndNormalize(card).replace(/[-\s]/g, '');
   if (!/^\d+$/.test(normalized)) return normalized;
-  return normalized.replace(/(\d{4})(?=\d)/g, `$1${separator}`);
+  return normalized.replace(/(\d{4})(?=\d)/g, (_, group: string) => group + separator);
 }
 
 /** Mask middle digits of a card number and format it in 4-character groups. */
@@ -85,14 +86,16 @@ export function maskCardNumber(
 ): string {
   const normalized = verifyAndNormalize(card).replace(/[-\s]/g, '');
   if (!/^\d+$/.test(normalized)) return normalized;
-  const start = Math.max(0, Math.min(visibleStart, normalized.length));
-  const end = Math.max(0, Math.min(visibleEnd, normalized.length - start));
+  const safeStart = Number.isFinite(visibleStart) ? Math.trunc(visibleStart) : 6;
+  const safeEnd = Number.isFinite(visibleEnd) ? Math.trunc(visibleEnd) : 4;
+  const start = Math.max(0, Math.min(safeStart, normalized.length));
+  const end = Math.max(0, Math.min(safeEnd, normalized.length - start));
   const maskedLen = Math.max(0, normalized.length - start - end);
   const masked =
     normalized.slice(0, start) +
     maskChar.repeat(maskedLen) +
     (end > 0 ? normalized.slice(-end) : '');
-  return masked.replace(/(.{4})(?=.)/g, `$1${separator}`);
+  return masked.replace(/(.{4})(?=.)/gu, (_, group: string) => group + separator);
 }
 
 /** Check an Iranian Sheba (IBAN) using ISO 13616 mod-97 validation. */
@@ -110,15 +113,16 @@ export function isSheba(code: string): boolean {
 export function formatSheba(sheba: string, { separator = ' ' }: FormatShebaOptions = {}): string {
   const normalized = verifyAndNormalize(sheba).replace(/[-\s]/g, '').toUpperCase();
   if (!normalized) return '';
-  return normalized.replace(/(.{4})(?=.)/g, `$1${separator}`);
+  return normalized.replace(/(.{4})(?=.)/g, (_, group: string) => group + separator);
 }
 
 /** Look up bank metadata from a full or partial Iranian Sheba (IBAN) string. */
 export function getBankFromSheba(sheba: string): BankInfo {
   const normalizedSheba = verifyAndNormalize(sheba).replace(/[-\s]/g, '').toUpperCase();
-  if (!normalizedSheba.startsWith('IR') || normalizedSheba.length < 7) return null;
+  if (!/^IR\d{5,24}$/.test(normalizedSheba)) return null;
 
   const bankCode = normalizedSheba.substring(4, 7);
+  if (!Object.hasOwn(SHEBA_CODES, bankCode)) return null;
 
   const codes: Readonly<Record<string, string>> = SHEBA_CODES;
   const bin = codes[bankCode];
@@ -177,7 +181,7 @@ export function isSayadId(
   { allowSeparators = false }: SayadIdValidationOptions = {},
 ): boolean {
   const normalized = verifyAndNormalize(code);
-  const cleaned = allowSeparators ? normalized.replace(/[-\s]/g, '') : normalized;
+  const cleaned = allowSeparators ? normalized.replace(/[ -]/g, '') : normalized;
   if (!/^\d{16}$/.test(cleaned)) return false;
   return !/^(\d)\1+$/.test(cleaned);
 }

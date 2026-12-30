@@ -1,4 +1,0 @@
-{
-  "*.ts": ["eslint --no-warn-ignored --fix --max-warnings 0", "prettier --write"],
-  "!(*.ts)": "prettier --write --ignore-unknown"
-}

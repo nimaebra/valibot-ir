@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/valibot-ir)](https://www.npmjs.com/package/valibot-ir)
 [![npm downloads](https://img.shields.io/npm/dm/valibot-ir)](https://www.npmjs.com/package/valibot-ir)
 [![CI](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nimaebra/valibot-ir/actions/workflows/ci.yml)
-[![Bundle size](https://img.shields.io/bundlephobia/minzip/valibot-ir)](https://bundlephobia.com/package/valibot-ir)
+[![Coverage](https://codecov.io/gh/nimaebra/valibot-ir/graph/badge.svg)](https://codecov.io/gh/nimaebra/valibot-ir)
 [![Valibot peer](https://img.shields.io/badge/valibot-%5E1.2.0-1B3B82)](https://valibot.dev)
 [![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6)](tsconfig.json)
 [![Tree-shakable](https://img.shields.io/badge/tree--shakable-yes-0F7656)](#why-valibot-ir)
@@ -42,7 +42,7 @@ getBankInfo('603799')?.name; // 'Melli'
 - **22 validators across 7 domains**: Identity, contact and address, banking, bills and payments, amounts, dates/vehicles/Persian text, and crypto wallets.
 - **Flexible API surface**: Every rule is available as a standalone Valibot schema (`vMobile`), a pipeline action (`mobile`), and a boolean predicate (`isIranianMobile`), with optional metadata lookups (`getMobileOperator`, `getNationalCodeInfo`).
 - **Tree-shakable ESM, CJS & subpath exports**: Ships dual module formats with `sideEffects: false`, strict TypeScript declarations, and per-domain subpaths (`valibot-ir/identity`, `valibot-ir/banking`, etc.). Importing `nationalCode` never pulls in bank tables or crypto hashing.
-- **Non-destructive by default**: Checks keep the user's original string (including Persian or Arabic digits) unless you opt into `normalizeDigits()`, `normalizeText()`, or `preprocessNumber()`.
+- **Non-destructive by default**: Checks keep the user's original string (including Persian or Arabic digits) unless you opt into `normalizeDigits()`, `normalizeText()`, `normalizePersianText()`, or `normalizeInput()`.
 - **Local-only and bilingual**: Zero network calls, no logo fetching, and built-in Persian (default) and English error messages.
 
 ## Quick start
@@ -109,18 +109,18 @@ isNationalCode('1234567891'); // true
 
 Validation converts localized digits only internally while evaluating checksums and patterns. Your parsed output preserves the original input unless you apply one of these helpers:
 
-| Helper                      | Kind            | Converts digits | Converts Arabic `ك`/`ي` | Use when                                                               |
-| --------------------------- | --------------- | --------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `normalizeDigits()`         | Pipeline action | Yes             | No                      | Converting Persian/Arabic digits to ASCII inside `v.pipe(...)`         |
-| `persianDigits()`           | Pipeline action | To Persian      | No                      | Converting ASCII/Arabic digits to Persian inside `v.pipe(...)`         |
-| `normalizeText()`           | Pipeline action | Yes             | Yes                     | Normalizing both digits and Arabic keyboard `ك`/`ي` in a pipe          |
-| `normalizePersianText()`    | Pipeline action | Yes             | Yes                     | Full cleanup (diacritics, kashida, ZWNJ, spaces) in a pipe             |
-| `normalizeInput(schema)`    | Schema wrapper  | Yes             | Yes                     | Applying text normalization to string inputs before a schema           |
-| `preprocessNumber(schema)`  | Deprecated      | Yes             | Yes                     | Alias for `normalizeInput(schema)` kept for backwards compatibility    |
-| `toEnglishDigits(value)`    | Standalone fn   | Yes             | No                      | Converting digits to ASCII outside Valibot                             |
-| `toPersianDigits(value)`    | Standalone fn   | To Persian      | No                      | Converting digits to Persian outside Valibot                           |
-| `verifyAndNormalize(value)` | Standalone fn   | Yes             | Yes                     | Converting digits and Arabic `ك`/`ي` outside Valibot                   |
-| `normalizePersian(value)`   | Standalone fn   | Yes             | Yes                     | Full Persian cleanup (diacritics, kashida, ZWNJ, trim) outside Valibot |
+| Helper                      | Kind            | Converts digits | Converts Arabic `ك`/`ي` | Use when                                                                    |
+| --------------------------- | --------------- | --------------- | ----------------------- | --------------------------------------------------------------------------- |
+| `normalizeDigits()`         | Pipeline action | Yes             | No                      | Converting Persian/Arabic digits to ASCII inside `v.pipe(...)`              |
+| `persianDigits()`           | Pipeline action | To Persian      | No                      | Converting ASCII/Arabic digits to Persian inside `v.pipe(...)`              |
+| `normalizeText()`           | Pipeline action | Yes             | Yes                     | Normalizing both digits and Arabic keyboard `ك`/`ي` in a pipe               |
+| `normalizePersianText()`    | Pipeline action | Yes             | Yes                     | Full cleanup (diacritics, kashida, ZWNJ, spaces) in a pipe                  |
+| `normalizeInput(schema)`    | Schema wrapper  | Yes             | Yes                     | Applying text normalization to string inputs before a schema                |
+| `preprocessNumber(schema)`  | Deprecated      | Yes             | Yes                     | Alias for `normalizeInput(schema)` kept for backwards compatibility         |
+| `toEnglishDigits(value)`    | Standalone fn   | Yes             | No                      | Converting digits to ASCII outside Valibot                                  |
+| `toPersianDigits(value)`    | Standalone fn   | To Persian      | No                      | Converting digits to Persian outside Valibot                                |
+| `verifyAndNormalize(value)` | Standalone fn   | Yes             | Yes                     | Converting digits and Arabic `ك`/`ي` outside Valibot                        |
+| `normalizePersian(value)`   | Standalone fn   | Yes             | Yes                     | Full Persian cleanup (NFC, diacritics, kashida, ZWNJ, trim) outside Valibot |
 
 `normalizeInput(schema)` (and deprecated alias `preprocessNumber`) leaves non-string values untouched and does **not** cast strings into numbers.
 
@@ -264,7 +264,7 @@ numberToText(2500); // 'دو هزار و پانصد'
 
 ### 4. Validate Persian text with digits or punctuation
 
-Available since `0.2.0`. Comparison uses Unicode NFC so both composed and decomposed forms of `آرش` pass. Spaces, ZWNJ (half-spaces) between letters, and Arabic `ك`/`ي` are accepted while Latin letters, diacritics, tabs, and newlines are rejected.
+Comparison uses Unicode NFC so both composed and decomposed forms of `آرش` pass. Spaces, ZWNJ (half-spaces) between letters, and Arabic `ك`/`ي` are accepted while Latin letters, diacritics, tabs, and newlines are rejected.
 
 ```ts
 import * as v from 'valibot';
@@ -302,7 +302,7 @@ In a `v.pipe(v.string(), action())` chain, pass type-error messages to the leadi
 - **Validate before looking up metadata**: Prefix tables can be incomplete or outdated. A lookup can return `null`, an unknown classification, or `isValid: false`.
 - **Format does not prove ownership**: Prefixes and checksums cannot verify account existence, active SIM carriers, company registration, wallet balances, or postal deliverability.
 - **No network requests**: The library never downloads logo URLs or calls external services.
-- **Jalali leap years & dates**: Requires a four-digit year (`0001`–`3177`) with consistent `/`, `.`, or `-` separators. Leap-year checks and Gregorian conversion use Borkowski's exact algorithm.
+- **Jalali leap years & dates**: Requires a four-digit year (`0001`–`3177`) with consistent `/`, `.`, or `-` separators. Leap-year checks and Gregorian conversion use Borkowski's exact algorithm; `gregorianToJalali` returns `null` for dates outside Jalali years `0001`–`3177`.
 - **Format-only identifiers**: `vPassport`, `vPaymentId`, `vSayadId`, and `vTrackingCode` verify format only because no public client-side checksum exists.
 - **Safe numeric bounds**: Currency amounts must stay within `Number.MAX_SAFE_INTEGER`; decimals follow JavaScript number precision.
 - **Wallet normalization**: Convert crypto addresses to normalized ASCII before forwarding them to wallets or RPC calls.

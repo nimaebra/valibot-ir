@@ -6,14 +6,15 @@ Use Node.js 24 and the pnpm version pinned in package.json. Run commands from th
 pnpm install --frozen-lockfile
 pnpm hooks:install
 pnpm check
+pnpm test:coverage
 pnpm test:package
 ```
 
-`pnpm check` runs the same lint, formatting, type, test and build checks as CI. For focused tests, run `pnpm exec vitest src/contact`. Package tests use npm in a temporary directory and need registry access. Run `pnpm test:package 1.2.0` for the minimum supported peer.
+`pnpm check` runs the same lint, formatting, type, test and build checks as CI. For focused tests, run `pnpm exec vitest src/contact`. Run `pnpm test:coverage` to generate the V8 coverage report in `coverage/`. Package tests use npm in a temporary directory and need registry access. Run `pnpm test:package 1.2.0` for the minimum supported peer.
 
 ## Linting and formatting
 
-Use the project's Prettier version as your editor's formatter and enable EditorConfig support for consistent indentation and line endings. ESLint uses TypeScript project information to check source files, tests, scripts and root TypeScript configuration files.
+Use the project's Prettier version as your editor's formatter and enable EditorConfig support for consistent indentation and line endings. Executable tool configs (`commitlint.config.ts`, `lint-staged.config.ts`, `eslint.config.ts`, `tsdown.config.ts`, `vitest.config.ts`, `website/astro.config.ts`) are written in TypeScript. ESLint uses TypeScript project information to check source files, tests, scripts and root TypeScript configuration files.
 
 | Check               | Apply fixes     | Purpose                                                                |
 | ------------------- | --------------- | ---------------------------------------------------------------------- |
